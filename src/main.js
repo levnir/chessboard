@@ -12,7 +12,7 @@ import { makeBar, makeMenuBar } from './bar.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 18:57:09 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 19:05:43 UTC';                    // date and time of the build, UTC
 // Ten, so that they fill four rows of three on a phone together with "Custom" and "No clock".
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 20]];
 const SEATS = [
@@ -565,7 +565,7 @@ $('volume').onchange = () => { hear(); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 20, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 21, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // Offline use, see sw.js. Claude's viewer and a local file refuse it, and the page then works as before.
 // The line in the View menu tells the players before a flight whether the app is on the device.
 navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {

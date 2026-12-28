@@ -269,6 +269,8 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 ## 2026-12-28: version 20, a pawn in the title of the tab
 
+(Replaced by an icon in version 21.)
+
 - **What the user wanted:** a sign of the app in the browser tab. Before, the tab showed only the grey globe and "Chessboard for two".
 - **His choice:** the letter U+2659 (outline pawn) at the start of the title. It is the simplest way: no files, no script, and it takes the colour of the title in a dark and a light tab bar. The globe stays beside it, and new bookmarks get the letter in their name.
 - **Set aside, letters:** the solid pawn U+265F, because it is the only chess letter with an emoji form, and an iPad can show it as a dark emoji. The solid knight U+265E was the recommendation of Claude, because it is clearer at this size.
@@ -276,6 +278,15 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Measured on the user's iPad in Chrome, for a later icon:** a page with a PNG icon (svelte.dev) shows it in the tab. A page with only an SVG icon (vite.dev) shows the globe. So an icon must be a PNG.
 - **Read in the source of Chrome for iOS, not measured:** it ignores `media` at an icon, so a script must choose between two themes. It reads the icons once, when the page loads. It stores the Home Screen icon (`apple-touch-icon`) in the same place as the tab icon, so the tab can show either one.
 - **Check:** all 13 checks passed, with the same results as version 19.
+
+## 2026-12-28: version 21, the wooden pawn as the icon of the tab
+
+- **Why:** the user saw version 20 on his iPad: "It doesn't look very nice." The font of the iPad draws the letter only 16 px high, beside a globe of 27 px, and the letter takes space from the title.
+- **His choice:** the light wooden pawn of the app as a real icon, for the dark and the bright mode. The letter is gone from the title. He chose from a picture that showed the options in his own screenshot.
+- **Set aside:** a flat pawn, white in the dark mode and black in the bright mode. It has more contrast, but it needs a script, and on an iPad it changes only at the next load.
+- **The files:** `assets/icon-32.png` for the tabs of a desktop, `assets/icon-192.png` for phones and tablets, where Chrome takes the largest one. Both have a transparent background. They come from the app's own picture of a piece (`thumbnails()` in `src/scene.js`, with `THUMB_PX` at 768 for this purpose), cut to the pawn and made smaller.
+- **Not included:** an icon for the Home Screen. Chrome for iOS could show it in the tab instead of this one (see version 20).
+- **Check:** all 13 checks passed, with the same results as version 20. The offline copy has 39 files. Not checked yet: the tab on the iPad.
 
 ## Ideas for later
 

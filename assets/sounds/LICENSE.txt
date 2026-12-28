@@ -1,0 +1,9 @@
+The sounds in this folder are recordings by Kenney (www.kenney.nl), from the pack "Impact Sounds"
+(https://kenney.nl/assets/impact-sounds). License: Creative Commons Zero, CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/). No credit is required.
+
+light-0..4.mp3 = impactWood_light_000..004
+plank-0..4.mp3 = impactPlank_medium_000..004
+tap-0..4.mp3   = impactGeneric_light_000..004
+
+The MP3 copies come from the npm package game-sound-effects 0.2.6, which lists its sounds as CC0 1.0.

@@ -114,6 +114,7 @@ input:not([type=checkbox], [type=range], [type=radio]) { width: 100%; min-height
 fieldset { margin: 0; padding: 0; border: 0; } legend { padding: 0 0 6px; color: var(--quiet); }
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .chips.tall { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.chips.two { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .chips.three { grid-template-columns: repeat(3, 1fr); }
 .chips label { position: relative; display: block; cursor: pointer; }
 .chips input { position: absolute; opacity: 0; inset: 0; margin: 0; }
@@ -147,6 +148,7 @@ dialog[open] { animation: rise .22s ease-out; } @keyframes rise { from { transla
 dialog header { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
 @media (max-width: 600px) and (max-aspect-ratio: 1/1) {
   dialog:not(#dlg-promo, #dlg-end) { width: 100vw; max-width: none; margin: auto 0 0; border-radius: 20px 20px 0 0; max-height: 88dvh; }
+  dialog#dlg-view { max-height: 50dvh; }          /* the board must stay in sight while its look changes */
   dialog header { padding-top: 10px; } dialog header::before { content: ""; position: absolute; top: -8px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--line); }
 }
 

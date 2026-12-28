@@ -1,5 +1,7 @@
-// Sounds, computed when the page starts: no audio files to load.
+// The sounds of the pieces. There are two sources: a model that this file computes, and recordings
+// by Kenney (CC0, see assets/sounds/LICENSE.txt). The player chooses one in the View menu.
 //
+// The model:
 // Pure tones sound like a computer, however soft they are. A real piece on a real board does not
 // make a tone. So this file imitates what happens there:
 //   1. The foot, with its felt, presses the board for about a millisecond.
@@ -15,12 +17,20 @@ const LENGTH_S = 0.26;
 const BOARD = { low: 270, high: 5600, modes: 52, loss: 0.034 };   // Hz; `loss` = how fast wood swallows a vibration
 const PIECE = { low: 1300, high: 5200, modes: 9, loss: 0.022 };   // the small body of the piece itself
 const PRESS_MS = [0.34, 0.52];                                    // short = hard click, long = dull thud
+/** `gain` makes them about equally loud to the ear. */
+export const VOICES = {
+  model: { label: 'Computed', gain: 0.65 },
+  light: { label: 'Light wood', files: 5, gain: 1 },
+  plank: { label: 'Plank', files: 5, gain: 1.1 },
+  tap: { label: 'Tap', files: 5, gain: 0.78 },
+};
 const LEVEL = 0.62;                                               // highest value of a sound at full volume
 
 const RATE = 44100;
 
-let ctx = null, out = null, volume = 0.6;
-const waves = { board: [], wood: [] }, touches = { board: [], wood: [] }, lastUsed = {};
+let ctx = null, out = null, volume = 0.75;
+const waves = { board: [], wood: [] }, touches = { board: [], wood: [] }, lastUsed = {}, recorded = {};
+let voice = 'model';
 
 /** 0 (silent) to 1. */
 export function setVolume(v) { volume = v; if (out) out.gain.value = v * v; }   // the ear hears the square as even steps
@@ -114,15 +124,41 @@ function prepare() {
 // is on the screen, so that neither the start nor the first touch has to wait.
 (function next() { setTimeout(() => prepare() && next(), 60); })();
 
+// ---------------------------------------------------------------- recordings
+
+/** Load the recordings of a voice. This needs no touch by the player, unlike the sound itself. */
+function fetchVoice(name) {
+  const v = VOICES[name];
+  if (!v?.files || recorded[name]) return;
+  recorded[name] = [];
+  // An offline context can decode before the player touches the page.
+  const decoder = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, RATE);
+  for (let i = 0; i < v.files; i++)
+    fetch(new URL(`../assets/sounds/${name}-${i}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((b) => decoder.decodeAudioData(b)).then((buffer) => {
+        // An MP3 file begins with some silence, and not each browser removes it. A sound that comes
+        // 30 ms after the piece feels wrong, so find the place where the sound really starts.
+        const d = buffer.getChannelData(0); let top = 0, from = 0;
+        for (const x of d) top = Math.max(top, Math.abs(x));
+        while (from < d.length && Math.abs(d[from]) < top * 0.03) from++;
+        recorded[name].push({ buffer, offset: Math.max(0, from / buffer.sampleRate - 0.001) });
+      }).catch(() => { /* the computed sound takes its place */ });
+}
+export function setVoice(name) { voice = VOICES[name] ? name : 'model'; try { fetchVoice(voice); } catch { /* the same */ } }
+/** After the start of the page: load the other voices too, so that the menu answers at once. */
+export const fetchAll = () => Object.keys(VOICES).forEach((k) => { try { fetchVoice(k); } catch { /* the same */ } });
+
 // ---------------------------------------------------------------- play
 
 function touch(kind, at, power = 1, speed = 1) {
-  let i; do i = Math.floor(Math.random() * VARIANTS); while (i === lastUsed[kind]);
-  lastUsed[kind] = i;
-  const s = ctx.createBufferSource(), g = ctx.createGain();
-  s.buffer = touches[kind][i]; s.playbackRate.value = speed * (0.97 + 0.06 * Math.random());
-  g.gain.value = power * (0.85 + 0.15 * Math.random());
-  s.connect(g).connect(out); s.start(at);
+  const own = recorded[voice]?.length ? recorded[voice] : null, list = own ?? touches[kind], key = own ? voice : kind;
+  let i; do i = Math.floor(Math.random() * list.length); while (i === lastUsed[key] && list.length > 1);
+  lastUsed[key] = i;
+  const s = ctx.createBufferSource(), g = ctx.createGain(), pick = own ? own[i] : { buffer: list[i], offset: 0 };
+  // The recordings have no sound of two pieces that touch, so play a piece on wood faster: lighter and higher.
+  s.buffer = pick.buffer; s.playbackRate.value = speed * (own && kind === 'wood' ? 1.45 : 1) * (0.97 + 0.06 * Math.random());
+  g.gain.value = power * VOICES[own ? voice : 'model'].gain * (0.85 + 0.15 * Math.random());
+  s.connect(g).connect(out); s.start(at, pick.offset);
 }
 export function play(name) {
   if (!volume || !ctx) return;

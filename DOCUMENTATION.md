@@ -9,7 +9,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 - `src/pieces.js`: the six shapes, computed from profile curves (five pieces) and an implicit surface (knight, bishop's head).
 - `src/materials.js`: wood and marble, computed from the position inside the body.
 - `src/sheets.js`: a menu closes with a drag down. `src/clock.js`, `src/sound.js`: clock and sounds. `src/store.js`: localStorage (`chessboard.v1`) and the backup file.
-- `vendor/`: three.js 0.186.0 (MIT), chess.js 1.4.0 (BSD-2-Clause). `assets/`: the font Barlow Semi Condensed (OFL).
+- `vendor/`: three.js 0.186.0 (MIT), chess.js 1.4.0 (BSD-2-Clause). `assets/`: the font Barlow Semi Condensed (OFL), and recordings by Kenney (CC0).
 
 ## 2026-12-27: decisions before version 1
 
@@ -42,6 +42,8 @@ A chessboard for two people who play on one device. The entries are in time orde
 - 2026-12-28, version 4: the same checks. Also: the first move of a visit starts a sound, by tap and by drag. All passed.
 - 2026-12-28, version 5: the same checks, and the choice of a sound. All passed.
 - 2026-12-28, version 6: the same checks, and 22 checks of the drag with simulated touches. All passed.
+- 2026-12-28, version 7: the same checks, and each sound. All passed.
+- On the user's iPhone: the drag that closes a menu works very well.
 - On the user's iPhone: the pieces of version 3 are clear, and the sound of version 4 is audible.
 - Not checked: speed, offline use, the download inside Claude.
 
@@ -73,8 +75,15 @@ A chessboard for two people who play on one device. The entries are in time orde
 ## 2026-12-28: version 6, after the user's feedback
 
 - **Sound:** the user wants one natural wood sound. Pure tones cannot give it, so the page now computes a model of a real touch: a press of 0.34-0.52 ms, 52 pitches of the board that do not fit together and fade at different speeds, a second soft touch 17-33 ms later, and weak echoes of a room. There are six variants of each sound, and the page never plays the same one twice in a row. Centre of the heard energy: about 1000 Hz (version 5: about 500 Hz). The choice of three sounds is gone.
-- **Set aside for now: recordings.** If the model is not natural enough, recorded wood sounds are the next step. A candidate with a CC0 license: "Impact Sounds" by Kenney, on GitHub in `Loppansson/kenney-impact-sounds-for-godot`. Nothing was downloaded. The user must agree first.
+- **Set aside for now: recordings.** If the model is not natural enough, recorded wood sounds are the next step. A candidate with a CC0 license: "Impact Sounds" by Kenney, on GitHub in `Loppansson/kenney-impact-sounds-for-godot`. Nothing was downloaded. The user must agree first (he did: see version 7).
 - **Menus:** a drag down closes them, also a quick flick, and a tap beside them. The X stays. A drag in a scrolled list scrolls the list first. On a phone, the menus rise from the lower edge and show a short bar. The question after a promotion and the running board are not affected.
+
+## 2026-12-28: version 7, after the user's feedback
+
+- **Sound:** the user likes the computed wood sound of version 6 and wants to compare it with the recordings by Kenney. The View menu offers four: computed, light wood (default), plank, tap. All are about equally loud to the ear (measured). If a recording does not load, the computed sound takes its place. The user will choose one.
+- **Source of the recordings:** the GitHub copy was closed, because the user's GitHub account is not linked to Claude. The files come from the npm package `game-sound-effects` 0.2.6, which states CC0 1.0 for its sounds and names Kenney. 15 files, 53 kB.
+- **Marble:** the user found it pale and distracting next to the wood. Measured on the squares (brightness light / dark, strength of the pattern light / dark, colour strength light / dark): wood 168/95, 1.2/1.2, 127/153. Marble of version 6 183/153, 3.9/6.8, 59/92. So its two squares were almost equally bright, and its pattern was 3 to 6 times stronger. Two new schemes with solid colours and weak veins, for the user to compare: graphite 196/105, 0.7/3.0, 90/18; honey 186/97, 0.6/1.8, 138/140. Set aside: cognac (orange-red squares).
+- **View menu on a phone:** at most half of the screen again. In version 6 it covered most of the board.
 
 ## Ideas for later
 

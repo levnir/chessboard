@@ -9,7 +9,7 @@ import * as sound from './sound.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 04:20:59 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 05:27:51 UTC';                    // date and time of the build, UTC
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
 const SEATS = [
   ['face', 'Face to face', 'The device lies between them'],
@@ -22,6 +22,7 @@ const END_DELAY_MS = 900;                         // let the last move land befo
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 const COLOUR = { w: 'White', b: 'Black' };
 const REPLAY_MS = 1300;                          // time for each move while a replay plays by itself
+const CLEARLY = 0.08;                            // in squares: how much nearer an own piece must be than the goal of a move
 const LISTED = 100;                              // past games in the list; the player pages count all of them
 
 const $ = (id) => document.getElementById(id);
@@ -150,20 +151,27 @@ const tallyText = () => { const t = tally(); return t ? `${called('w')} ${half(t
 // ---------------------------------------------------------------- the board
 
 let selected = null, beeped = false;
-const view = createView($('board'), $('slot'), {
-  pick(square) {
-    sound.wake();
-    const g = game();
-    if (g.over || replay) return false;
-    if (g.paused) { toast('The clock is paused'); return false; }
-    if (selected && square && targets(selected).some((m) => m.to === square)) { attempt(selected, square); return false; }
-    const p = square && chess.get(square);
-    selected = p && p.color === chess.turn() && square !== selected ? square : null;
-    marks();
-    return Boolean(p && p.color === chess.turn());
-  },
-  drop(from, to) { return attempt(from, to); },
-});
+const view = createView($('board'), $('slot'), { pick, drop: (from, to) => attempt(from, to) });
+
+/** `near`: the squares under the finger, the nearest first (see hit() in scene.js). */
+function pick(near) {
+  sound.wake();
+  const g = game();
+  if (g.over || replay) return null;
+  if (g.paused) { toast('The clock is paused'); return null; }
+  const own = near.filter((n) => chess.get(n.square)?.color === chess.turn());
+  if (selected) {
+    const goals = targets(selected).map((m) => m.to), goal = near.find((n) => goals.includes(n.square));
+    // Two pieces can overlap on the screen. Move only if the finger is not clearly on an own piece:
+    // a wrong selection costs nothing, a wrong move costs the game.
+    const rival = own.find((n) => n.square === selected || targets(n.square).length);
+    if (goal && !(rival && rival.d + CLEARLY < goal.d)) { attempt(selected, goal.square); return null; }
+  }
+  const p = own.find((n) => targets(n.square).length) ?? own[0];
+  selected = p && p.square !== selected ? p.square : null;
+  marks();
+  return p?.square ?? null;
+}
 
 const targets = (sq) => chess.moves({ square: sq, verbose: true });
 function attempt(from, to) {
@@ -499,7 +507,7 @@ $('volume').onchange = () => { sound.wake(); sound.play('move'); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 2, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 3, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 addEventListener('pointerdown', sound.wake);
 
 function pictures() { thumbs = view.thumbnails(); }
@@ -520,4 +528,6 @@ $('loading').remove();
 document.fonts?.load('600 20px "Barlow Semi Condensed"').then(() => view.setMaterials(store.view.set), () => {});
 // A new version of this mock-up reloads the page. This keeps the game even without localStorage.
 window.claude?.hot?.snapshot?.(() => store);
-window.chessboard = { store, chess, view, clock, get replay() { return replay; } };   // for the tests, and for a look from the console
+window.chessboard = { store, chess, view, clock, get replay() { return replay; },
+  // The piece that a tap at this page position selects.
+  pickAt(x, y) { selected = null; const s = pick(view.hit({ clientX: x, clientY: y }).near); selected = null; return s; } };   // for the tests, and for a look from the console

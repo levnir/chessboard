@@ -25,7 +25,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 ## 2026-12-28: version 2, after the user's feedback
 
-- **Pieces:** the pawn and the bishop had heads of nearly the same width (0.176 and 0.178 square), and so did the king and the queen (0.222 and 0.232). Now: pawn 0.142, bishop 0.19 with a cut and a tip in the opposite colour, king 0.205 with a cross twice as large, queen 0.27 with eight points, rook 0.29 with a dark hollow. The knight's head is longer and turned 10 degrees from the exact profile (before: 24).
+- **Pieces:** the pawn and the bishop had heads of nearly the same width (0.176 and 0.178 square), and so did the king and the queen (0.222 and 0.232). Now: pawn 0.142, bishop 0.19 with a cut and a tip in the opposite colour (the tip is gone in version 3), king 0.205 with a cross twice as large, queen 0.27 with eight points, rook 0.29 with a dark hollow. The knight's head is longer and turned 10 degrees from the exact profile (before: 24).
 - **Set aside:** pieces that lean toward the player at each camera angle. The user finds it unrealistic.
 - **Glare at 90 degrees:** a lamp straight above the board was reflected by the lacquer. Measured brightness of a dark square from 68 to 90 degrees (scale 0-255): version 1 82 -> 122, version 2 84 -> 93.
 - **Wood:** year rings 0.09 instead of 0.62. **Marble:** green and red sets replace the black and white set.
@@ -38,7 +38,19 @@ A chessboard for two people who play on one device. The entries are in time orde
 ## Checks
 
 - 2026-12-28, version 2, desktop Chrome in the cloud (software graphics), at phone and tablet sizes: moves, drag, checkmate, undo, promotion, time out, reload, replay, player pages, backup (save, delete, load, load twice, wrong file). All passed.
+- 2026-12-28, version 3, the same checks. Also: taps on the foot, middle and head of each movable piece at 55, 68 and 90 degrees (216 of 216 right), each legal move of two positions by two taps (65 of 65), and the layout at eight screen sizes. All passed.
 - Not checked: a real phone or tablet, speed, sounds, offline use, the download inside Claude.
+
+## 2026-12-28: version 3, after the user's feedback
+
+- **Rule from the user:** each version gets a new folder and a new page, so that no earlier version is lost.
+- **Larger pieces:** 12-20% on every screen. They slightly hide each other. The model was the user's picture of the 3D board on Lichess, where a square is 47 points wide and a pawn about 29.
+- **The wooden frame stays on the phone,** by the user's wish. Set aside: a board without a frame (squares of 46 points). On a phone the frame is slimmer (0.30 of a square instead of 0.42), the board reaches both edges of the screen, and the camera is more distant, so the far rows are not smaller. Square width on a screen of 375 points: version 2 38.8, version 3 42.8.
+- **Bishop:** no tip in the opposite colour. A wider cut identifies it.
+- **Dark pieces:** lighter, with more reflection. Their carved gaps are lighter than the body, as if the tool cut through the stain; on the light pieces the gaps are dark. The knight's mane, eye and mouth are drawn the same way. Measured on the head of the black bishop (scale 0-255): brightness 23 -> 52, spread of the tones 14 -> 29.
+- **Board:** the light squares are darker. White pawn against light square: version 2 171 / 183, version 3 181 / 165.
+- **Touch:** with the larger pieces, a tap on the e2 pawn selected the king in front of it. The page now takes the piece whose line from foot to top is nearest to the finger. If the finger is clearly on an own piece, the page selects it and does not move.
+- **Phone in landscape:** the buttons show no words below a height of 420 px. Before, the board and White's clock were cut off.
 
 ## Ideas for later
 

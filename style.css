@@ -31,9 +31,10 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 #board { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
 main { position: fixed; inset: 0; padding: var(--gap); display: grid; gap: var(--gap); pointer-events: none;
   /* The board needs a square of the page's width. The two clocks share the rest. */
-  grid-template: "top" minmax(76px, 1fr) "slot" minmax(0, 96vw) "bottom" minmax(76px, 1fr) "tools" 58px / minmax(0, 1fr); }
+  grid-template: "top" minmax(76px, 1fr) "slot" minmax(0, 98vw) "bottom" minmax(76px, 1fr) "tools" 58px / minmax(0, 1fr); }
 main > section, main > nav, main > ol { pointer-events: auto; }
 #slot { grid-area: slot; display: grid; place-items: center; }
+@media (max-aspect-ratio: 1/1) and (max-width: 600px) { #slot { margin-inline: calc(-1 * var(--gap) + 1px); } }   /* on a phone the board reaches both edges */
 #loading { font-size: 20px; }
 #moves-side { display: none; }
 
@@ -77,6 +78,16 @@ nav button:disabled { opacity: .45; cursor: default; background: none; }
   #moves-side { display: grid; grid-area: moves; align-self: end; max-height: 100%; }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 560px) { #moves-side { display: none; } nav { grid-auto-rows: 50px; } .player { padding: 8px 12px; } .taken { display: none; } }
+
+/* A phone on its side has only about 300 px between the browser's bars. The buttons then show no
+   words (a screen reader still reads them), so that both clocks and the whole board fit. */
+@media (min-aspect-ratio: 1/1) and (max-height: 420px) {
+  main { gap: 8px; padding: 8px; }
+  nav { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 42px; gap: 4px; }
+  nav button { font-size: 0; }
+  .player { padding: 6px 12px; row-gap: 0; } .who { margin: -4px 0; }
+  .time { margin-block: 2px 4px; font-size: min(23vh, calc(100cqw / (var(--len, 5) * .5))); }
+}
 
 /* ---------------- moves */
 .moves { margin: 0; padding: 0; list-style: none; overflow-y: auto; display: grid; align-content: start; font-size: 17px; }

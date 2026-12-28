@@ -8,8 +8,12 @@ import { SETS, pieceMaterial, squaresMaterial, frameMaterial } from './materials
 
 // ---------------------------------------------------------------- tunable values
 
-const CAMERA_DISTANCE = 34;       // in squares. Smaller = stronger perspective: near pieces then show only their tops.
-const BOARD_HALF = 4.42;          // half the width of the board with its frame
+// Half the width of the board with its frame, and the distance of the camera, in squares. A phone
+// gets a slim frame and a distant camera: a distant camera draws the far rows as wide as the near
+// ones, and both together make each square wider.
+const WIDE = { half: 4.42, camera: 45, letters: 0.20 };
+const SLIM = { half: 4.30, camera: 110, letters: 0.185 };
+const SLIM_BELOW_PX = 560;        // the shorter side of the room for the board
 const BOARD_THICK = 0.34;
 const MAX_PIXEL_RATIO = 2;        // a phone with ratio 3 gains nothing visible above 2
 const DRAG_START_PX = 7;          // a shorter movement counts as a tap
@@ -26,7 +30,7 @@ const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 
 /**
  * canvas: fills the page.  slot: the empty element that the board must fit into.
- * on.pick(square) -> true if a piece there can be dragged.  on.drop(from, to).  on.tap(square).
+ * on.pick(near) -> the square of the piece that the player may drag now, or null.  on.drop(from, to).
  */
 export function createView(canvas, slot, on) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -38,7 +42,7 @@ export function createView(canvas, slot, on) {
   renderer.shadowMap.autoUpdate = false;
   renderer.setClearColor(0, 0);
 
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 15, 60);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 1, 200);
   scene.environment = studio(renderer);
 
   // The light comes from the left side of the board, not from behind one player, so that
@@ -56,7 +60,7 @@ export function createView(canvas, slot, on) {
   /** Daylight for the light theme, a warm evening lamp for the dark theme. */
   const LIGHT = {
     day: { env: 0.56, key: 2.75, fill: 0.5, colour: '#fff1dc', shadow: 0.42 },
-    night: { env: 0.30, key: 1.65, fill: 0.22, colour: '#ffe2b8', shadow: 0.6 },
+    night: { env: 0.40, key: 1.85, fill: 0.22, colour: '#ffe2b8', shadow: 0.6 },
   };
   function setNight(night) {
     const l = LIGHT[night ? 'night' : 'day'];
@@ -70,9 +74,10 @@ export function createView(canvas, slot, on) {
   table.rotation.x = -Math.PI / 2; table.position.y = -BOARD_THICK; table.receiveShadow = true;
   const squares = new THREE.Mesh(new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2));
   squares.receiveShadow = true;
-  const frame = new THREE.Mesh(frameGeometry());
+  let form = WIDE;
+  const frame = new THREE.Mesh(frameGeometry(form.half));
   frame.receiveShadow = frame.castShadow = true;
-  const letters = new THREE.Mesh(new THREE.PlaneGeometry(BOARD_HALF * 2, BOARD_HALF * 2).rotateX(-Math.PI / 2),
+  const letters = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
   letters.position.y = 0.004;
   scene.add(table, squares, frame, letters);
@@ -107,11 +112,11 @@ export function createView(canvas, slot, on) {
   // ---------------------------------------------------------------- pieces
 
   const shapes = buildPieces(), alive = new Map();   // square -> piece on that square
-  const blobTexture = softDisc(), proxyMaterial = new THREE.MeshBasicMaterial();
+  const blobTexture = softDisc();
   let set = SETS.wood, seed = 1;
 
   function makePiece(type, side) {
-    const g = new THREE.Group(), body = new THREE.Mesh(shapes[type], pieceMaterial(set, side, seed++, type));
+    const g = new THREE.Group(), body = new THREE.Mesh(shapes[type], pieceMaterial(set, side, seed++));
     body.castShadow = body.receiveShadow = true;
     // Each side sees its own pieces the same way. A knight shows its profile to both players,
     // because from the front or from behind it is only a narrow column.
@@ -119,15 +124,12 @@ export function createView(canvas, slot, on) {
     // A dark soft disc under the foot. The shadow map alone leaves the piece "in the air".
     const blob = new THREE.Mesh(flat(new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ map: blobTexture, transparent: true, depthWrite: false, opacity: 0.55 }));
     blob.scale.setScalar(FOOT[type] * 3.1); blob.position.y = 0.012;
-    // A simple invisible body for the touch test: much faster than the real mesh.
-    const h = HEIGHT[type], proxy = new THREE.Mesh(new THREE.CylinderGeometry(FOOT[type] * 0.55, FOOT[type], h, 10), proxyMaterial);
-    proxy.position.y = h / 2; proxy.visible = false;
-    g.add(body, blob, proxy);
+    g.add(body, blob);
     scene.add(g);
-    return Object.assign(g, { type, side, body, blob, proxy });
+    return Object.assign(g, { type, side, body, blob });
   }
   const place = (p, x, y, z) => { renderer.shadowMap.needsUpdate = true; p.position.set(x, y, z); p.blob.position.y = 0.012 - y; p.blob.material.opacity = 0.55 * Math.max(0.15, 1 - y * 1.4); };
-  function discard(p) { renderer.shadowMap.needsUpdate = true; scene.remove(p); p.body.material.dispose(); p.blob.material.dispose(); p.blob.geometry.dispose(); p.proxy.geometry.dispose(); }
+  function discard(p) { renderer.shadowMap.needsUpdate = true; scene.remove(p); p.body.material.dispose(); p.blob.material.dispose(); p.blob.geometry.dispose(); }
 
   /**
    * Show a position: a Map from square to 'wK' and so on. The function finds by itself which
@@ -188,12 +190,18 @@ export function createView(canvas, slot, on) {
   const view = { tilt: 68, yaw: 0 };
   let size = { w: 1, h: 1, slot: { x: 0, y: 0, w: 1, h: 1 } };
   const fitPoints = [];
-  for (const x of [-BOARD_HALF, BOARD_HALF]) for (const z of [-BOARD_HALF, BOARD_HALF]) fitPoints.push(new THREE.Vector3(x, 0, z), new THREE.Vector3(x, -BOARD_THICK, z));
-  for (const z of [-3.5, 3.5]) fitPoints.push(new THREE.Vector3(0.5, HEIGHT.k, z), new THREE.Vector3(-0.5, HEIGHT.k, z), new THREE.Vector3(3.5, HEIGHT.r, z), new THREE.Vector3(-3.5, HEIGHT.r, z));
+  function setForm(f) {
+    form = f; fitPoints.length = 0;
+    for (const x of [-f.half, f.half]) for (const z of [-f.half, f.half]) fitPoints.push(new THREE.Vector3(x, 0, z), new THREE.Vector3(x, -BOARD_THICK, z));
+    for (const z of [-3.5, 3.5]) fitPoints.push(new THREE.Vector3(0.5, HEIGHT.k, z), new THREE.Vector3(-0.5, HEIGHT.k, z), new THREE.Vector3(3.5, HEIGHT.r, z), new THREE.Vector3(-3.5, HEIGHT.r, z));
+    frame.geometry.dispose(); frame.geometry = frameGeometry(f.half); renderer.shadowMap.needsUpdate = true;
+    letters.scale.set(f.half, 1, f.half); drawLetters();
+    camera.near = f.camera - 20; camera.far = f.camera + 20;
+  }
 
   function aim() {
     const e = (view.tilt * Math.PI) / 180, y = (view.yaw * Math.PI) / 180, ce = Math.cos(e), se = Math.sin(e);
-    camera.position.set(Math.sin(y) * ce, se, Math.cos(y) * ce).multiplyScalar(CAMERA_DISTANCE);
+    camera.position.set(Math.sin(y) * ce, se, Math.cos(y) * ce).multiplyScalar(form.camera);
     // The derivative of the position by the tilt. Unlike a fixed "up", it has no jump at 90 degrees.
     camera.up.set(-Math.sin(y) * se, ce, -Math.cos(y) * se);
     camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
@@ -219,6 +227,8 @@ export function createView(canvas, slot, on) {
     const w = canvas.clientWidth, h = canvas.clientHeight, r = slot.getBoundingClientRect(), c = canvas.getBoundingClientRect();
     if (!w || !h) return;
     size = { w, h, slot: { x: r.left - c.left, y: r.top - c.top, w: Math.max(40, r.width), h: Math.max(40, r.height) } };
+    const f = Math.min(size.slot.w, size.slot.h) < SLIM_BELOW_PX ? SLIM : WIDE;
+    if (f !== form || !fitPoints.length) setForm(f);
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MAX_PIXEL_RATIO));
     renderer.setSize(w, h, false);
     draw();
@@ -227,30 +237,47 @@ export function createView(canvas, slot, on) {
   // ---------------------------------------------------------------- touch, pen and mouse
 
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), spot = new THREE.Vector3();
+  /** A point of the board as page pixels inside the canvas. */
+  const toPage = (x, y, z, c) => { spot.set(x, y, z).project(camera); return [((spot.x + 1) / 2) * c.width, ((1 - spot.y) / 2) * c.height]; };
+  /**
+   * What is under the finger. `over` is the square on the board. `near` lists the pieces and that
+   * square, the nearest first, with the distance in squares.
+   * The pieces are tall, so a head can cover the foot of the piece behind it. A test for "the first
+   * body that the ray meets" then takes the king when the player means the pawn in front of him.
+   * So measure on the screen instead: the distance from the finger to the line from the foot to the
+   * top of each piece. It is 0 on the piece that the player sees there.
+   */
   function hit(e) {
-    const c = canvas.getBoundingClientRect();
+    const c = canvas.getBoundingClientRect(), px = e.clientX - c.left, py = e.clientY - c.top;
     aim(); camera.updateProjectionMatrix();
-    ray.setFromCamera(new THREE.Vector2(((e.clientX - c.left) / c.width) * 2 - 1, 1 - ((e.clientY - c.top) / c.height) * 2), camera);
-    const found = ray.intersectObjects([...alive.values()].map((p) => p.proxy), false)[0];
-    let piece = null;
-    if (found) for (const [sq, p] of alive) if (p.proxy === found.object) piece = sq;
-    const over = ray.ray.intersectPlane(ground, spot) ? toSquare(spot.x, spot.z) : null;
-    return { square: piece ?? over, over };
+    const o = toPage(0, 0, 0, c), one = Math.hypot(...toPage(1, 0, 0, c).map((v, i) => v - o[i])), near = [];
+    for (const [square, p] of alive) {
+      const [ax, ay] = toPage(p.position.x, 0, p.position.z, c), [bx, by] = toPage(p.position.x, HEIGHT[p.type], p.position.z, c);
+      const ex = bx - ax, ey = by - ay, t = Math.min(1, Math.max(0, ((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey + 1e-9)));
+      const d = Math.hypot(px - ax - t * ex, py - ay - t * ey) / one;
+      if (d < FOOT[p.type] + 0.08) near.push({ square, d });
+    }
+    ray.setFromCamera(new THREE.Vector2((px / c.width) * 2 - 1, 1 - (py / c.height) * 2), camera);
+    const over = ray.ray.intersectPlane(ground, spot) ? toSquare(spot.x, spot.z) : null, ground2 = { x: spot.x, z: spot.z };
+    if (over && !near.some((n) => n.square === over)) {
+      const [x, z] = toXZ(over), [sx, sy] = toPage(x, 0, z, c);
+      near.push({ square: over, d: Math.hypot(px - sx, py - sy) / one });
+    }
+    return { over, at: ground2, near: near.sort((a, b) => a.d - b.d) };
   }
   let hand = null;
   canvas.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button) return;
-    const { square } = hit(e);
-    const canDrag = on.pick(square);
-    hand = canDrag ? { id: e.pointerId, from: square, x: e.clientX, y: e.clientY, piece: alive.get(square), moving: false } : null;
+    const square = on.pick(hit(e).near);
+    hand = square ? { id: e.pointerId, from: square, x: e.clientX, y: e.clientY, piece: alive.get(square), moving: false } : null;
     if (hand) try { canvas.setPointerCapture(e.pointerId); } catch { /* an old pointer id: a drag then ends at the edge */ }
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!hand || e.pointerId !== hand.id) return;
     if (!hand.moving && Math.hypot(e.clientX - hand.x, e.clientY - hand.y) < DRAG_START_PX) return;
     hand.moving = true;
-    const { over } = hit(e);
-    place(hand.piece, Math.min(5, Math.max(-5, spot.x)), DRAG_LIFT, Math.min(5, Math.max(-5, spot.z)));
+    const { over, at } = hit(e);
+    place(hand.piece, Math.min(5, Math.max(-5, at.x)), DRAG_LIFT, Math.min(5, Math.max(-5, at.z)));
     if (over !== markState.hover) setMarks({ hover: over }); else draw();
   });
   const release = (e) => {
@@ -266,13 +293,14 @@ export function createView(canvas, slot, on) {
 
   // ---------------------------------------------------------------- sets of materials
 
+  function drawLetters() { letters.material.map?.dispose(); letters.material.map = lettersTexture(set.letters, form); letters.material.needsUpdate = true; }
   function setMaterials(name) {
     set = SETS[name] ?? SETS.wood;
     for (const m of [squares, frame]) m.material.dispose?.();
     squares.material = squaresMaterial(set); frame.material = frameMaterial(set);
-    letters.material.map?.dispose(); letters.material.map = lettersTexture(set.letters); letters.material.needsUpdate = true;
+    drawLetters();
     let i = 1;
-    for (const p of alive.values()) { p.body.material.dispose(); p.body.material = pieceMaterial(set, p.side, i++, p.type); }
+    for (const p of alive.values()) { p.body.material.dispose(); p.body.material = pieceMaterial(set, p.side, i++); }
     draw();
   }
 
@@ -282,7 +310,7 @@ export function createView(canvas, slot, on) {
     s.environment = scene.environment; s.environmentIntensity = 0.8;
     const l = new THREE.DirectionalLight('#fff1dc', 2.6); l.position.set(-5, 8, 9); s.add(l);
     [...'kqrbnp'].forEach((t, i) => [...'wb'].forEach((c, j) => {
-      const m = new THREE.Mesh(shapes[t], pieceMaterial(set, c, i + 3, t)), k = 0.92 / HEIGHT.k * (t === 'p' ? 1.25 : t === 'k' || t === 'q' ? 1 : 1.12);
+      const m = new THREE.Mesh(shapes[t], pieceMaterial(set, c, i + 3)), k = 0.92 / HEIGHT.k * (t === 'p' ? 1.25 : t === 'k' || t === 'q' ? 1 : 1.12);
       m.scale.setScalar(k); m.rotation.set(0.16, t === 'n' ? Math.PI - 0.15 : 0, 0); m.position.set(i + 0.5, 1 - j + 0.05, 0);
       s.add(m); made.push([c + t.toUpperCase(), i, j, m]);
     }));
@@ -302,12 +330,12 @@ export function createView(canvas, slot, on) {
   new ResizeObserver(resize).observe(slot);
   new ResizeObserver(resize).observe(canvas);
   setNight(false); setMaterials('wood'); resize();
-  return { show, setMarks, look, setMaterials, setNight, thumbnails, view, screenOf, renderNow: () => { tweens.forEach((w) => { w.step(1); w.done?.(); }); tweens.clear(); aim(); renderer.render(scene, camera); } };
+  return { show, setMarks, look, setMaterials, setNight, hit, thumbnails, view, screenOf, renderNow: () => { tweens.forEach((w) => { w.step(1); w.done?.(); }); tweens.clear(); aim(); renderer.render(scene, camera); } };
 
-  /** Page position of the centre of a square (the tests use it to click). */
-  function screenOf(sq) {
+  /** Page position of a square's centre, or of a point above it (the tests use it to click). */
+  function screenOf(sq, height = 0) {
     aim(); camera.updateProjectionMatrix();
-    const [x, z] = toXZ(sq), v = new THREE.Vector3(x, 0, z).project(camera), c = canvas.getBoundingClientRect();
+    const [x, z] = toXZ(sq), v = new THREE.Vector3(x, height, z).project(camera), c = canvas.getBoundingClientRect();
     return [c.left + ((v.x + 1) / 2) * c.width, c.top + ((1 - v.y) / 2) * c.height];
   }
 }
@@ -315,9 +343,9 @@ export function createView(canvas, slot, on) {
 // ---------------------------------------------------------------- helpers
 
 /** The board's frame: a flat ring with a rounded outer edge. The squares lie inside it. */
-function frameGeometry() {
+function frameGeometry(half) {
   const r = (s, a, c) => { s.moveTo(-a + c, -a); s.lineTo(a - c, -a); s.quadraticCurveTo(a, -a, a, -a + c); s.lineTo(a, a - c); s.quadraticCurveTo(a, a, a - c, a); s.lineTo(-a + c, a); s.quadraticCurveTo(-a, a, -a, a - c); s.lineTo(-a, -a + c); s.quadraticCurveTo(-a, -a, -a + c, -a); return s; };
-  const bevel = 0.05, s = r(new THREE.Shape(), BOARD_HALF - bevel, 0.06), hole = new THREE.Path();
+  const bevel = 0.05, s = r(new THREE.Shape(), half - bevel, 0.06), hole = new THREE.Path();
   hole.moveTo(-4, -4); hole.lineTo(-4, 4); hole.lineTo(4, 4); hole.lineTo(4, -4); hole.lineTo(-4, -4);
   s.holes.push(hole);
   const g = new THREE.ExtrudeGeometry(s, { depth: BOARD_THICK - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4 });
@@ -326,12 +354,12 @@ function frameGeometry() {
 }
 
 /** a-h and 1-8 on the frame, upright for the player on each side. */
-function lettersTexture(colour) {
-  const n = 2048, c = document.createElement('canvas'), g = c.getContext('2d'), u = n / (BOARD_HALF * 2), mid = (4 + BOARD_HALF) / 2 + 0.03;
+function lettersTexture(colour, { half, letters }) {
+  const n = 2048, c = document.createElement('canvas'), g = c.getContext('2d'), u = n / (half * 2), mid = (4.06 + half) / 2 + 0.005;
   c.width = c.height = n;
   g.fillStyle = colour; g.globalAlpha = 0.85; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `600 ${0.2 * u}px "Barlow Semi Condensed", "Arial Narrow", sans-serif`;
-  const put = (t, x, z, turn) => { g.save(); g.translate((x + BOARD_HALF) * u, (z + BOARD_HALF) * u); g.rotate(turn); g.fillText(t, 0, 0); g.restore(); };
+  g.font = `600 ${letters * u}px "Barlow Semi Condensed", "Arial Narrow", sans-serif`;
+  const put = (t, x, z, turn) => { g.save(); g.translate((x + half) * u, (z + half) * u); g.rotate(turn); g.fillText(t, 0, 0); g.restore(); };
   for (let i = 0; i < 8; i++) {
     put(FILES[i], i - 3.5, mid, 0); put(FILES[i], i - 3.5, -mid, Math.PI);
     put(String(8 - i), -mid, i - 3.5, 0); put(String(8 - i), mid, i - 3.5, Math.PI);

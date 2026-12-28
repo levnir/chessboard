@@ -17,10 +17,14 @@ const BISHOP_CELL = 0.0085;
 const HEAD_LONG = 1.26;         // the knight's head: factor for the length from the neck to the nose
 const HEAD_TALL = 1.12;         // and for the height above the neck
 
-/** Full height of each piece, in squares. The pick volume and the camera fit use it. */
-export const HEIGHT = { p: 0.75, r: 0.93, n: 1.17, b: 1.34, q: 1.53, k: 1.82 };
-/** Radius of the foot, in squares. */
-export const FOOT = { p: 0.265, r: 0.35, n: 0.35, b: 0.325, q: 0.375, k: 0.39 };
+/** Full height and foot radius of each piece, in squares. The touch test and the camera fit use them. */
+/** How much larger each piece is than its drawing below. A phone needs it: version 2 looked small there. */
+const SIZE = { p: 1.2, r: 1.14, n: 1.2, b: 1.2, q: 1.12, k: 1.12 };
+const sized = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v * SIZE[k]]));
+
+const DRAWN_HEIGHT = { p: 0.75, r: 0.93, n: 1.17, b: 1.34, q: 1.53, k: 1.82 };
+const DRAWN_FOOT = { p: 0.265, r: 0.35, n: 0.35, b: 0.325, q: 0.375, k: 0.39 };
+export const HEIGHT = sized(DRAWN_HEIGHT), FOOT = sized(DRAWN_FOOT);
 
 // ---------------------------------------------------------------- profiles
 // 'L r y' = straight line to (r, y).  'Q cr cy r y' = curve to (r, y) with one control point.
@@ -35,19 +39,19 @@ const foot = (R) => `L ${R - 0.015} 0 Q ${R} 0 ${R} .018 L ${R} .06 Q ${R} .085 
 // queen 0.27 (a wide crown), rook 0.29 (a hollow tower). In version 1 the pawn and the bishop
 // had nearly the same width, and so did the king and the queen.
 const PROFILE = {
-  p: `${foot(FOOT.p)} Q .108 .235 .083 .34 Q .075 .40 .073 .43 L .136 .441 Q .149 .454 .136 .467 L .086 .478
+  p: `${foot(DRAWN_FOOT.p)} Q .108 .235 .083 .34 Q .075 .40 .073 .43 L .136 .441 Q .149 .454 .136 .467 L .086 .478
       Q .10 .49 .108 .502 Q .142 .535 .142 .60 Q .142 .665 .096 .708 Q .054 .744 0 .744`,
-  r: `${foot(FOOT.r)} Q .205 .25 .194 .37 Q .188 .47 .194 .53 L .258 .545 Q .274 .56 .258 .575 L .232 .585
+  r: `${foot(DRAWN_FOOT.r)} Q .205 .25 .194 .37 Q .188 .47 .194 .53 L .258 .545 Q .274 .56 .258 .575 L .232 .585
       Q .238 .62 .275 .65 L .29 .666 L .29 .782 L .20 .782 L .20 .70 L 0 .70`,
-  b: `${foot(FOOT.b)} Q .143 .27 .110 .46 Q .096 .60 .092 .68 L .184 .694 Q .20 .71 .184 .726 L .126 .738
+  b: `${foot(DRAWN_FOOT.b)} Q .143 .27 .110 .46 Q .096 .60 .092 .68 L .184 .694 Q .20 .71 .184 .726 L .126 .738
       Q .150 .75 .150 .765 Q .150 .78 .123 .787 L .086 .80 L 0 .80`,
-  q: `${foot(FOOT.q)} Q .175 .29 .130 .54 Q .110 .72 .106 .84 L .196 .856 Q .214 .874 .196 .892 L .134 .904
+  q: `${foot(DRAWN_FOOT.q)} Q .175 .29 .130 .54 Q .110 .72 .106 .84 L .196 .856 Q .214 .874 .196 .892 L .134 .904
       Q .166 .917 .166 .934 Q .166 .951 .131 .958 L .108 .968 Q .116 1.05 .162 1.16 Q .205 1.26 .268 1.338
       L .238 1.357 Q .185 1.30 .165 1.302 Q .125 1.36 .066 1.376 L .05 1.386 Q .084 1.405 .084 1.445 Q .084 1.528 0 1.53`,
-  k: `${foot(FOOT.k)} Q .185 .30 .140 .58 Q .120 .78 .116 .92 L .208 .937 Q .226 .956 .208 .975 L .146 .988
+  k: `${foot(DRAWN_FOOT.k)} Q .185 .30 .140 .58 Q .120 .78 .116 .92 L .208 .937 Q .226 .956 .208 .975 L .146 .988
       Q .178 1.002 .178 1.02 Q .178 1.038 .143 1.046 L .120 1.056 Q .126 1.13 .155 1.22 Q .188 1.32 .205 1.385
       Q .207 1.408 .188 1.412 L .174 1.416 Q .14 1.468 .072 1.482 L .055 1.49 Q .06 1.505 .05 1.53 L 0 1.53`,
-  n: `${foot(FOOT.n)} Q .22 .225 .215 .24 L .205 .252 L 0 .252`,
+  n: `${foot(DRAWN_FOOT.n)} Q .22 .225 .215 .24 L .205 .252 L 0 .252`,
 };
 
 function profilePoints(text) {
@@ -96,7 +100,7 @@ function lathe(points, warp, dark) {
     const base = pos.length / 3, W = LATHE_SEGMENTS + 1;
     run.forEach((p, i) => {
       const lo = run[Math.max(0, i - 1)], hi = run[Math.min(run.length - 1, i + 1)], l = Math.hypot(hi.x - lo.x, hi.y - lo.y) || 1;
-      const o = open(p, (hi.y - lo.y) / l, -(hi.x - lo.x) / l) * (dark ? dark(p.x, p.y) : 1);
+      const o = open(p, (hi.y - lo.y) / l, -(hi.x - lo.x) / l), gapMark = dark ? 1 - dark(p.x, p.y) : 0;
       for (let s = 0; s < W; s++) {
         const P = at(p, s);
         du.subVectors(at(hi, s), at(lo, s));
@@ -106,7 +110,7 @@ function lathe(points, warp, dark) {
         if (!warp || dv.lengthSq() < 1e-10) dv.set(Math.cos(th), 0, -Math.sin(th));
         dv.normalize();
         const n = new THREE.Vector3().crossVectors(dv, du).normalize();
-        pos.push(P.x, P.y, P.z); nor.push(n.x, n.y, n.z); shade.push(o);
+        pos.push(P.x, P.y, P.z); nor.push(n.x, n.y, n.z); shade.push(o, gapMark);
       }
     });
     for (let i = 0; i + 1 < run.length; i++)
@@ -118,11 +122,12 @@ function lathe(points, warp, dark) {
   return geometry(pos, nor, idx, shade);
 }
 
-// `shade` darkens a vertex: 1 = open, 0 = deep in a gap. Real light hardly reaches the cut of the
-// bishop or the hollow of the rook, and the dark gap is what makes the piece easy to recognise.
+// Real light hardly reaches a corner under a collar, the cut of the bishop or the hollow of the
+// rook. These places are what makes a piece easy to recognise, so the geometry marks them.
 function geometry(pos, nor, idx, shade) {
   const g = new THREE.BufferGeometry();
-  g.setAttribute('aShade', new THREE.Float32BufferAttribute(shade ?? new Float32Array(pos.length / 3).fill(1), 1));
+  // Two values for each vertex. x: open (1) or deep in a corner (0). y: 1 inside a carved gap.
+  g.setAttribute('aShade', new THREE.Float32BufferAttribute(shade ?? new Float32Array(pos.length / 3 * 2).map((_, i) => 1 - (i % 2)), 2));
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setIndex(idx);
@@ -133,7 +138,7 @@ function merge(parts) {
   const pos = [], nor = [], idx = [], shade = [];
   for (const g of parts) {
     const base = pos.length / 3, p = g.attributes.position, n = g.attributes.normal, d = g.attributes.aShade;
-    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); shade.push(d ? d.getX(i) : 1); }
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); shade.push(d ? d.getX(i) : 1, d ? d.getY(i) : 0); }
     if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i));
     else for (let i = 0; i < p.count; i++) idx.push(base + i);
   }
@@ -173,7 +178,7 @@ function surfaceNets(f, lo, hi, cell, dark) {
     // Walk out along the normal. Where f grows more slowly than the way, another wall is near.
     let o = 0;
     for (const w of [0.018, 0.036]) o += clamp(f(X + (g[0] / l) * w, Y + (g[1] / l) * w, Z + (g[2] / l) * w) / (w * Math.min(1.2, l / (2 * h)))) / 2;
-    shade.push((0.25 + 0.75 * o) * (dark ? dark(X, Y, Z) : 1));
+    shade.push(0.25 + 0.75 * o, dark ? 1 - dark(X, Y, Z) : 0);
   }
   const quad = (a, b, c, d, flip) => {
     if (a < 0 || b < 0 || c < 0 || d < 0) return;
@@ -192,14 +197,11 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
 
-/** Above this height the bishop has the colour of the other side (see materials.js). */
-export const BISHOP_TIP = 1.232;
-
 /** The bishop's head: a pointed egg with the wide slanted cut of a mitre, and a ball on top. */
 function bishopHead() {
   // The cut starts inside the head and leaves it at the right shoulder, 50 degrees above the
   // horizontal. So it is open to the side and to the top, and both players see it.
-  const P = [0.005, 0.985], ux = Math.cos(0.87), uy = Math.sin(0.87), HALF = 0.026;
+  const P = [0.005, 0.985], ux = Math.cos(0.87), uy = Math.sin(0.87), HALF = 0.032;
   const f = (x, y, z) => {
     const v = clamp((y - 0.79) / 0.46), r = 0.19 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.56)), 0.8) + 0.006;
     let d = Math.max(Math.hypot(x, z) - r, 0.788 - y, y - 1.25);
@@ -209,7 +211,7 @@ function bishopHead() {
   };
   const inCut = (x, y) => {
     const along = (x - P[0]) * ux + (y - P[1]) * uy, across = Math.abs((x - P[0]) * uy - (y - P[1]) * ux);
-    return along > -0.012 && across < HALF + 0.004 ? 0.22 : 1;
+    return along > -0.012 && across < HALF + 0.004 ? 0 : 1;
   };
   return surfaceNets(f, [-0.215, 0.77, -0.215], [0.215, 1.36, 0.215], BISHOP_CELL, inCut);
 }
@@ -283,15 +285,21 @@ function knightBody() {
     T -= 0.020 * groove(Math.abs(Math.hypot((x - 0.196) * 0.9, y - 0.838) - 0.036), 0.011);    // eye socket
     T += 0.020 * bump(x, y, 0.196, 0.838, 0.022);                                              // eye
     T -= 0.012 * groove(line(x, y, 0.215, 0.60, 0.150, 0.70), 0.016) * smooth(0.55, 0.62, y);  // jaw
-    return [d, Math.max(T, 0.02), Math.max(R, 0.03)];
+    // The same lines once more, as a colour: without them the head of a dark knight is one dark shape.
+    const drawn = Math.max(0.75 * band * Math.pow(0.5 + 0.5 * Math.cos((along + d * 1.1) * 74), 4), groove(line(x, y, 0.40, 0.628, 0.262, 0.668), 0.009),
+      0.9 * bump(x, y, 0.326, 0.692, 0.013), 0.8 * groove(Math.abs(Math.hypot((x - 0.196) * 0.9, y - 0.838) - 0.032), 0.009), 0.55 * groove(line(x, y, 0.215, 0.60, 0.150, 0.70), 0.012) * smooth(0.55, 0.62, y));
+    return [d, Math.max(T, 0.02), Math.max(R, 0.03), drawn];
   };
   // shape() does not depend on z, so keep the last column: the sampler walks x first.
   const cache = new Map();
   // The head is longer and a little larger than the drawing above: the space stretches around it,
   // so the eye, the mouth and the nostril move with it.
+  const unstretch = (x, y) => {
+    const up = smooth(0.50, 0.62, y);
+    return [x > 0.08 ? 0.08 + (x - 0.08) / (1 + (HEAD_LONG - 1) * up) : x, y > 0.55 ? 0.55 + (y - 0.55) / HEAD_TALL : y];
+  };
   const f = (x0, y0, z) => {
-    const up = smooth(0.50, 0.62, y0), y = y0 - (y0 > 0.55 ? (y0 - 0.55) * (1 - 1 / HEAD_TALL) : 0);
-    const x = x0 > 0.08 ? 0.08 + (x0 - 0.08) / (1 + (HEAD_LONG - 1) * up) : x0;
+    const [x, y] = unstretch(x0, y0);
     const key = Math.round(x * 1e5) * 4e5 + Math.round(y * 1e5);
     let s = cache.get(key); if (!s) cache.set(key, s = shape(x, y));
     const [d, T, R] = s, e = 1 - Math.min(d / R, 1);
@@ -299,7 +307,7 @@ function knightBody() {
     v = smax(v, (y - 0.985) * 0.55 - Math.abs(z) + 0.004, 0.012);   // the gap between the two ears
     return Math.max(v, 0.238 - y);
   };
-  return surfaceNets(f, [-0.31, 0.21, -0.24], [0.48, 1.20, 0.24], KNIGHT_CELL);
+  return surfaceNets(f, [-0.31, 0.21, -0.24], [0.48, 1.20, 0.24], KNIGHT_CELL, (x, y) => 1 - shape(...unstretch(x, y))[3]);
 }
 
 // ---------------------------------------------------------------- details
@@ -330,12 +338,12 @@ function battlements() {
   return parts;
 }
 // The floor and the wall inside the tower are dark, as in a deep hole.
-const hollow = (r, y) => (r <= 0.2001 && y > 0.68 && y < 0.79 ? 0.28 : 1);
+const hollow = (r, y) => (r <= 0.2001 && y > 0.68 && y < 0.79 ? 0.45 : 1);
 
 // The dome behind the king's cross and the dish inside the queen's crown are a little darker, so
 // that the cross, the points and the ball stand out from above.
-const dome = (r, y) => (y > 1.414 && r > 0.062 ? 0.5 : 1);
-const dish = (r, y) => (y > 1.296 && y < 1.384 && r < 0.2 ? 0.42 : 1);
+const dome = (r, y) => (y > 1.414 && r > 0.062 ? 0.7 : 1);
+const dish = (r, y) => (y > 1.296 && y < 1.384 && r < 0.2 ? 0.62 : 1);
 
 // The queen's crown: eight clear points, cut into the rim only (weight 1 at the rim, 0 below it).
 const coronet = (th, r, y) => {
@@ -346,7 +354,7 @@ const coronet = (th, r, y) => {
 /** Build the six geometries. This takes a fraction of a second. */
 export function buildPieces() {
   const turn = (k, warp, dark) => lathe(profilePoints(PROFILE[k]), warp, dark);
-  return {
+  const made = {
     p: turn('p'),
     r: merge([turn('r', null, hollow), ...battlements()]),
     n: merge([turn('n'), knightBody()]),
@@ -354,4 +362,6 @@ export function buildPieces() {
     q: turn('q', coronet, dish),
     k: merge([turn('k', null, dome), cross()]),
   };
+  for (const k in made) made[k].scale(SIZE[k], SIZE[k], SIZE[k]);
+  return made;
 }

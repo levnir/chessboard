@@ -5,32 +5,37 @@
 // zoom, and there are no image files to load.
 
 import * as THREE from '../vendor/three.module.js';
-import { BISHOP_TIP } from './pieces.js';
 
 // ---------------------------------------------------------------- colours of the sets
 
+// Each colour is a pair [base, grain]. `cut` colours the carved gaps: dark on the light pieces, but
+// lighter than the body on the dark pieces. A dark gap in a dark piece is invisible on a phone. The
+// lighter gap looks as if a tool cut through the stain and reached the wood below it.
 export const SETS = {
   wood: {
     label: 'Wood',
     kind: 0,
-    white: ['#e6bf83', '#c99a5c'], black: ['#3a2117', '#1a0e09'],      // [base, grain]
-    light: ['#c9995f', '#a9753d'], dark: ['#68391f', '#432312'],        // squares
-    frame: ['#5a3420', '#341c10'], line: '#d6ac74', letters: '#e9c68f',
+    white: ['#ecca94', '#cfa268'], black: ['#4d3a30', '#33251e'],
+    cut: { w: '#4a2c17', b: '#a98660' },
+    light: ['#b38450', '#94683a'], dark: ['#70442b', '#50301d'],
+    frame: ['#5a3420', '#341c10'], line: '#d6ac74', letters: '#f0d3a3',
     gloss: 0.55, rough: 0.42,
   },
   green: {
     label: 'Green marble',
     kind: 1,
-    white: ['#f2e8d5', '#c0a679'], black: ['#0f3b2d', '#7fb096'],
-    light: ['#e7dbc3', '#bda981'], dark: ['#5b8374', '#a9c6b8'],
+    white: ['#f2e8d5', '#c0a679'], black: ['#23634d', '#8dbca4'],
+    cut: { w: '#5d5138', b: '#a9d0bc' },
+    light: ['#b9ab90', '#938160'], dark: ['#6f9686', '#b2ccbf'],
     frame: ['#123f31', '#6fa389'], line: '#e7dbc3', letters: '#efe4cd',
     gloss: 0.8, rough: 0.28,
   },
   red: {
     label: 'Red marble',
     kind: 1,
-    white: ['#f3e9db', '#c4a58c'], black: ['#56131a', '#cf9088'],
-    light: ['#eaddcd', '#c7ab93'], dark: ['#9c6a62', '#d3aca0'],
+    white: ['#f3e9db', '#c4a58c'], black: ['#7a2531', '#d69a94'],
+    cut: { w: '#5f463c', b: '#e0aaa4' },
+    light: ['#bdab98', '#987d68'], dark: ['#a97a71', '#d6b3a8'],
     frame: ['#4b1218', '#b87a70'], line: '#ead9c6', letters: '#f1e4d4',
     gloss: 0.8, rough: 0.28,
   },
@@ -40,10 +45,16 @@ export const SETS = {
 // from the pieces. A trace of them must stay, or the wood looks like plastic.
 const WOOD_RINGS = 0.09;
 
+// The strength of the colour inside a carved gap.
+const CUT_STRENGTH = 0.9;
+// Dark wood returns little light, so its form shows mostly in what it reflects. This lifts it.
+const DARK_SHINE = 1.7;
+
 const NOISE = /* glsl */`
+  #define CUT_STRENGTH ${CUT_STRENGTH.toFixed(3)}
   #define WOOD_RINGS ${WOOD_RINGS.toFixed(3)}
-  uniform vec3 uA, uB, uC, uD, uShift; uniform float uKind, uMode, uTip;
-  varying vec3 vSolid; varying float vShade;
+  uniform vec3 uA, uB, uC, uD, uShift; uniform float uKind, uMode;
+  varying vec3 vSolid; varying vec2 vShade;
   float h31(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float vnoise(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -70,7 +81,7 @@ const NOISE = /* glsl */`
 // uMode 0: a piece. 1: the 64 squares. 2: the frame.
 const COLOUR = /* glsl */`
   vec3 tone; vec3 s = vSolid;
-  if (uMode < .5) tone = s.y > uTip ? solid(s * 1.25 + uShift, uC, uD) : solid(s * 1.25 + uShift, uA, uB);
+  if (uMode < .5) tone = mix(solid(s * 1.25 + uShift, uA, uB) * mix(.10, 1., vShade.x), uC, vShade.y * CUT_STRENGTH);
   else if (uMode < 1.5) {
     vec2 cell = floor(s.xz), in1 = fract(s.xz) - .5;
     float odd = mod(cell.x + cell.y, 2.), id = h31(vec3(cell, 3.)) * 40.;
@@ -88,18 +99,18 @@ const COLOUR = /* glsl */`
     tone *= 1. - .4 * smoothstep(.012, .0, m - n);
     if (s.y > -.01) tone = mix(tone, uC, smoothstep(4.035, 4.045, m) * (1. - smoothstep(4.075, 4.085, m)));
   }
-  diffuseColor.rgb *= tone * mix(.10, 1., vShade);
+  diffuseColor.rgb *= tone;
 `;
 
-function solidMaterial(set, mode, colours, shift = 0, tip = 99) {
+function solidMaterial(set, mode, colours, shift = 0) {
   const m = new THREE.MeshPhysicalMaterial({ roughness: set.rough, clearcoat: set.gloss, clearcoatRoughness: 0.22, envMapIntensity: 1 });
   const c = colours.map((x) => new THREE.Color(x)), pad = new THREE.Color('#000');
   const u = { uA: { value: c[0] }, uB: { value: c[1] }, uC: { value: c[2] ?? pad }, uD: { value: c[3] ?? pad },
-    uShift: { value: new THREE.Vector3(shift * 1.31, shift * 2.17, shift * 0.73) }, uKind: { value: set.kind }, uMode: { value: mode }, uTip: { value: tip } };
+    uShift: { value: new THREE.Vector3(shift * 1.31, shift * 2.17, shift * 0.73) }, uKind: { value: set.kind }, uMode: { value: mode } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aShade; varying vec3 vSolid; varying float vShade;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSolid = position; vShade = ${mode ? '1.' : 'aShade'};`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aShade; varying vec3 vSolid; varying vec2 vShade;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSolid = position; vShade = ${mode ? 'vec2(1., 0.)' : 'aShade'};`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + COLOUR);
   };
@@ -108,10 +119,10 @@ function solidMaterial(set, mode, colours, shift = 0, tip = 99) {
 }
 
 /** Each piece gets its own `seed`, so that no two pieces show the same grain. */
-export function pieceMaterial(set, side, seed, type) {
-  const own = side === 'w' ? set.white : set.black, others = side === 'w' ? set.black : set.white;
-  // Only the bishop has a tip in the colour of the other side, as in some classic wooden sets.
-  return solidMaterial(set, 0, [...own, ...others], seed, type === 'b' ? BISHOP_TIP : 99);
+export function pieceMaterial(set, side, seed) {
+  const m = solidMaterial(set, 0, [...(side === 'w' ? set.white : set.black), set.cut[side]], seed);
+  if (side === 'b') m.envMapIntensity = DARK_SHINE;
+  return m;
 }
 export const squaresMaterial = (set) => solidMaterial(set, 1, [...set.light, ...set.dark]);
 export const frameMaterial = (set) => solidMaterial(set, 2, [...set.frame, set.line]);

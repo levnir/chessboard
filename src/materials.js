@@ -24,7 +24,7 @@ export const SETS = {
     gloss: 0.55, rough: 0.42,
   },
   graphite: {
-    label: 'Graphite marble',
+    label: 'Graphite',
     kind: 1, veins: [0.22, 0.12],
     white: ['#f7f1e6', '#cdbb98'], black: ['#2f3134', '#b89a5c'],
     cut: { w: '#5b4b35', b: '#d9b45f' },
@@ -32,14 +32,15 @@ export const SETS = {
     frame: ['#1d1f22', '#8f7638'], line: '#d9b05a', letters: '#eccf8a',
     gloss: 0.8, rough: 0.28,
   },
-  honey: {
-    label: 'Honey marble',
-    kind: 1, veins: [0.22, 0.12],
-    white: ['#f7f1e6', '#cdbb98'], black: ['#2b2c2f', '#b89a5c'],
-    cut: { w: '#5b4b35', b: '#d9b45f' },
-    light: ['#d09a45', '#ad7a2c'], dark: ['#6b4632', '#9a7255'],
-    frame: ['#1d1f22', '#8f7638'], line: '#d9b05a', letters: '#eccf8a',
-    gloss: 0.8, rough: 0.28,
+  // The board of most chess tournaments: green and buff, no pattern at all, matt plastic pieces.
+  tournament: {
+    label: 'Tournament',
+    kind: 1, veins: [0, 0],
+    white: ['#f4ecd8', '#f4ecd8'], black: ['#2f2f32', '#2f2f32'],
+    cut: { w: '#54492f', b: '#c2b68c' },
+    light: ['#c4b585', '#c4b585'], dark: ['#45633a', '#45633a'],
+    frame: ['#23281f', '#23281f'], line: '#cdbf90', letters: '#ddd2ab',
+    gloss: 0.25, rough: 0.5,
   },
 };
 

@@ -8,7 +8,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 - `src/scene.js`: 3D view, camera, light, touch input. It does not know the rules.
 - `src/pieces.js`: the six shapes, computed from profile curves (five pieces) and an implicit surface (knight, bishop's head).
 - `src/materials.js`: wood and marble, computed from the position inside the body.
-- `src/sheets.js`: a menu closes with a drag down. `src/clock.js`, `src/sound.js`: clock and sounds. `src/store.js`: localStorage (`chessboard.v1`) and the backup file.
+- `src/sheets.js`: the menus move with a finger. `src/clock.js`, `src/sound.js`: clock and sounds. `src/store.js`: localStorage (`chessboard.v1`) and the backup file.
 - `vendor/`: three.js 0.186.0 (MIT), chess.js 1.4.0 (BSD-2-Clause). `assets/`: the font Barlow Semi Condensed (OFL), and recordings by Kenney (CC0).
 
 ## 2026-12-27: decisions before version 1
@@ -20,7 +20,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 ## 2026-12-27: version 1
 
 - The camera angle is a setting (40-90 degrees, default 68).
-- "Face to face" is the default seat mode: the camera goes over the top to the side of the player to move, and the squares keep their place on the screen.
+- "Face to face" is the default seat mode (since version 8: "Side by side"): the camera goes over the top to the side of the player to move, and the squares keep their place on the screen.
 - White's first move is free and starts Black's clock. After a reload, a game with a clock is paused.
 
 ## 2026-12-28: version 2, after the user's feedback
@@ -43,6 +43,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 - 2026-12-28, version 5: the same checks, and the choice of a sound. All passed.
 - 2026-12-28, version 6: the same checks, and 22 checks of the drag with simulated touches. All passed.
 - 2026-12-28, version 7: the same checks, and each sound. All passed.
+- 2026-12-28, version 8: the same checks, and the new menu on a phone and a tablet in both orientations. All passed.
 - On the user's iPhone: the drag that closes a menu works very well.
 - On the user's iPhone: the pieces of version 3 are clear, and the sound of version 4 is audible.
 - Not checked: speed, offline use, the download inside Claude.
@@ -84,6 +85,16 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Source of the recordings:** the GitHub copy was closed, because the user's GitHub account is not linked to Claude. The files come from the npm package `game-sound-effects` 0.2.6, which states CC0 1.0 for its sounds and names Kenney. 15 files, 53 kB.
 - **Marble:** the user found it pale and distracting next to the wood. Measured on the squares (brightness light / dark, strength of the pattern light / dark, colour strength light / dark): wood 168/95, 1.2/1.2, 127/153. Marble of version 6 183/153, 3.9/6.8, 59/92. So its two squares were almost equally bright, and its pattern was 3 to 6 times stronger. Two new schemes with solid colours and weak veins, for the user to compare: graphite 196/105, 0.7/3.0, 90/18; honey 186/97, 0.6/1.8, 138/140. Set aside: cognac (orange-red squares).
 - **View menu on a phone:** at most half of the screen again. In version 6 it covered most of the board.
+
+## 2026-12-28: version 8, after the user's feedback
+
+- **Menus, the rule:** the grip and the title move the menu, the content scrolls. If the content is at its top, a pull down moves the menu too. The title and the grip stay visible while the content scrolls. The grip is now visible on every screen size (before: only on phones).
+- **View menu:** in portrait, the player sets its height and it stays there, also the next time (least height 142 px: the title and the camera angle). A flick up opens it fully, a flick down or a pull to the lower edge closes it. In landscape it stands at the right side with its full height.
+- **The board stays visible:** while the View menu is open, the clocks hide and the whole board moves to the free part of the screen. So each change of the look is visible at once. The camera angle and the boards come first in the menu.
+- **Set aside:** fixed steps for the height (low, half, full). The user wants to lower the menu "a little bit", and steps do not allow that.
+- **Boards:** three are enough for the user: wood, graphite, and one more. Honey marble is gone, because it is too similar to the wood. The new suggestion is "Tournament": green and buff without a pattern, with matt pieces, as in most chess tournaments. Also tried: slate blue and plum.
+- **Seats:** "Side by side" is the default and comes first, then "Face to face" and "Pass the device".
+- **Sounds:** the four stay.
 
 ## Ideas for later
 

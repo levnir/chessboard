@@ -10,11 +10,11 @@ import { makeSheet } from './sheets.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 07:00:15 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 07:33:48 UTC';                    // date and time of the build, UTC
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
 const SEATS = [
-  ['face', 'Face to face', 'The device lies between them'],
   ['side', 'Side by side', 'The board stays as it is'],
+  ['face', 'Face to face', 'The device lies between them'],
   ['pass', 'Pass the device', 'The board turns to the player to move'],
 ];
 const SHORT_MS = 20000, BEEP_MS = 10000;          // red clock, and one beep
@@ -480,7 +480,7 @@ function drawTabs() {
   chips($('tabs'), 'tab', [['now', 'Current'], ['past', 'History'], ['people', 'Players']], tab, (v) => { tab = v; drawTabs(); refresh(); $(`tab-${v}-choice`)?.focus(); });
   for (const t of ['now', 'past', 'people']) $('tab-' + t).hidden = t !== tab;
 }
-$('do-view').onclick = () => ($('dlg-view').open ? $('dlg-view').close() : $('dlg-view').show());
+$('do-view').onclick = () => openView();
 
 /** A second press within 3 seconds confirms. */
 function twice(id, act) {
@@ -515,12 +515,35 @@ $('volume').onchange = () => { hear(); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 7, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 8, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // iOS counts the end of a touch as the player's permission for sound, not its start.
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, sound.wake, { capture: true, passive: true });
 $('silent-row').hidden = !sound.hasSilentMode();
 
-for (const id of ['dlg-new', 'dlg-game', 'dlg-view', 'dlg-end']) makeSheet($(id));
+for (const id of ['dlg-new', 'dlg-game', 'dlg-end']) makeSheet($(id));
+
+// The View menu: the player sets its height, and the whole board moves to the part of the screen
+// that the menu leaves free. So each change of the look is visible at once.
+const LEAST_PX = 142;                             // the title and the camera angle: then the board has the most room
+const ROOM_GAP_PX = 6;
+const menu = $('dlg-view'), upright = matchMedia('(max-aspect-ratio: 1/1)');
+const tallest = () => Math.min(innerHeight - 24, menu.querySelector('form').offsetHeight);
+const sheet = makeSheet(menu, { on: () => upright.matches, min: LEAST_PX, max: tallest, moved: () => makeRoom(false), set: (px) => { store.view.menu = px / innerHeight; keep(); } });
+function makeRoom(animate) {
+  document.body.classList.toggle('viewing', menu.open);
+  if (!menu.open) return view.setRoom(null, animate);
+  // Use the size and not the position on the screen: the menu may still be on its way up.
+  const g = ROOM_GAP_PX, right = upright.matches ? innerWidth : innerWidth - menu.offsetWidth, bottom = upright.matches ? innerHeight - menu.offsetHeight + sheet.pushedDown() : innerHeight;
+  view.setRoom({ x: g, y: g, w: Math.max(120, right - 2 * g), h: Math.max(120, bottom - 2 * g) }, animate);
+}
+function openView() {
+  menu.show(); menu.scrollTop = 0;
+  menu.style.height = `${Math.min(tallest(), Math.max(LEAST_PX, store.view.menu * innerHeight))}px`;
+  makeRoom(true);
+}
+menu.addEventListener('close', () => makeRoom(true));
+new ResizeObserver(() => menu.open && makeRoom(false)).observe(menu);
+addEventListener('resize', () => menu.open && makeRoom(false));
 
 function pictures() { thumbs = view.thumbnails(); }
 

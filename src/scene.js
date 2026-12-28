@@ -18,7 +18,7 @@ const BOARD_THICK = 0.34;
 const MAX_PIXEL_RATIO = 2;        // a phone with ratio 3 gains nothing visible above 2
 const DRAG_START_PX = 7;          // a shorter movement counts as a tap
 const DRAG_LIFT = 0.42;           // height of a piece in the hand
-const MOVE_MS = 260, TURN_MS = 620;
+const MOVE_MS = 260, TURN_MS = 620, ROOM_MS = 240;
 const KNIGHT_TURN = 0.175;        // the knight's nose points to the side, turned 10 degrees (in radians)
 const THUMB_PX = 128;             // pictures of the pieces for the captured row and the promotion
 const MARK = { last: '#12808c', select: '#0fa3b1', target: '#0b5f69', check: '#e0301e' };
@@ -223,14 +223,31 @@ export function createView(canvas, slot, on) {
     const dYaw = to.yaw === undefined ? 0 : ((to.yaw - a.yaw + 540) % 360) - 180;
     tween(TURN_MS, (t) => { view.yaw = a.yaw + dYaw * t; if (to.tilt !== undefined) view.tilt = a.tilt + (to.tilt - a.tilt) * t; });
   }
+  const slotBox = () => { const r = slot.getBoundingClientRect(), c = canvas.getBoundingClientRect(); return { x: r.left - c.left, y: r.top - c.top, w: Math.max(40, r.width), h: Math.max(40, r.height) }; };
+  let room = null, roomMove = 0;
+  /**
+   * Put the board into another place, { x, y, w, h } in page pixels, or null for its own place. An
+   * open menu uses this: the whole board moves to the free part of the screen.
+   */
+  function setRoom(box, animate = true) {
+    const mine = ++roomMove, a = { ...size.slot };
+    room = box;
+    if (!animate) { size.slot = room ?? slotBox(); return draw(); }
+    tween(ROOM_MS, (t) => {
+      if (mine !== roomMove) return;                  // a newer place has replaced this one
+      const b = room ?? slotBox();
+      for (const k of ['x', 'y', 'w', 'h']) size.slot[k] = a[k] + (b[k] - a[k]) * t;
+    });
+  }
   function resize() {
-    const w = canvas.clientWidth, h = canvas.clientHeight, r = slot.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+    const w = canvas.clientWidth, h = canvas.clientHeight, own = slotBox();
     if (!w || !h) return;
-    size = { w, h, slot: { x: r.left - c.left, y: r.top - c.top, w: Math.max(40, r.width), h: Math.max(40, r.height) } };
-    const f = Math.min(size.slot.w, size.slot.h) < SLIM_BELOW_PX ? SLIM : WIDE;
+    size = { w, h, slot: room ?? own };
+    // The board's own place decides about the slim frame, so the frame does not change when a menu opens.
+    const f = Math.min(own.w, own.h) < SLIM_BELOW_PX ? SLIM : WIDE, ratio = Math.min(devicePixelRatio || 1, MAX_PIXEL_RATIO), now = renderer.getSize(new THREE.Vector2());
     if (f !== form || !fitPoints.length) setForm(f);
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MAX_PIXEL_RATIO));
-    renderer.setSize(w, h, false);
+    // A new size throws the picture away, so set it only if it changed.
+    if (now.x !== w || now.y !== h || renderer.getPixelRatio() !== ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
     draw();
   }
 
@@ -330,7 +347,7 @@ export function createView(canvas, slot, on) {
   new ResizeObserver(resize).observe(slot);
   new ResizeObserver(resize).observe(canvas);
   setNight(false); setMaterials('wood'); resize();
-  return { show, setMarks, look, setMaterials, setNight, hit, thumbnails, view, screenOf, renderNow: () => { tweens.forEach((w) => { w.step(1); w.done?.(); }); tweens.clear(); aim(); renderer.render(scene, camera); } };
+  return { show, setMarks, look, setMaterials, setNight, setRoom, hit, thumbnails, view, screenOf, renderNow: () => { tweens.forEach((w) => { w.step(1); w.done?.(); }); tweens.clear(); aim(); renderer.render(scene, camera); } };
 
   /** Page position of a square's centre, or of a point above it (the tests use it to click). */
   function screenOf(sq, height = 0) {

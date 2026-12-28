@@ -10,7 +10,7 @@
   --turn: light-dark(#f8ead0, #f0dfbf);    --turn-ink: light-dark(#1c1914, #1c1914);
   --low: light-dark(#bf3019, #c93a22);     --low-ink: light-dark(#ffffff, #ffffff);
   --sheet: light-dark(#ffffff, #10343a);   --ink: light-dark(#0e2a2e, #e9f2f0);
-  --quiet: light-dark(#496265, #a8c1c0);   --line: light-dark(#bfd0d0, #35626a);
+  --quiet: light-dark(#496265, #a8c1c0);   --line: light-dark(#bfd0d0, #35626a);   --grip: light-dark(#9db3b4, #5b868d);
   --accent: light-dark(#0f6b74, #6fd0d5);  --accent-ink: light-dark(#ffffff, #05262a);
   --veil: light-dark(#06262a80, #000000a0);
   --gap: clamp(8px, 1.6vmin, 18px);
@@ -115,7 +115,7 @@ fieldset { margin: 0; padding: 0; border: 0; } legend { padding: 0 0 6px; color:
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .chips.tall { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .chips.two { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
-.chips.three { grid-template-columns: repeat(3, 1fr); }
+.chips.three { grid-template-columns: repeat(3, 1fr); } .chips.three span { padding-inline: 3px; font-size: 17px; }
 .chips label { position: relative; display: block; cursor: pointer; }
 .chips input { position: absolute; opacity: 0; inset: 0; margin: 0; }
 .chips span { display: grid; align-content: center; justify-items: center; height: 100%; min-height: 46px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 10px; text-align: center; font-size: 18px; line-height: 1.2; }
@@ -145,16 +145,19 @@ fieldset { margin: 0; padding: 0; border: 0; } legend { padding: 0 0 6px; color:
 /* A menu can be dragged down to close it. On a phone it rises from the lower edge, near the thumb,
    and a short bar at the top shows that it can be dragged. */
 dialog[open] { animation: rise .22s ease-out; } @keyframes rise { from { translate: 0 60px; opacity: 0; } }
-dialog header { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* The title and the grip stay at the top while the content scrolls below them. */
+dialog form:has(> header) { padding-top: 0; }
+dialog header { position: sticky; top: 0; z-index: 2; margin: 0 -20px -6px; padding: 18px 12px 6px 20px; background: var(--sheet); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+dialog header::before { content: ""; position: absolute; top: 8px; left: 50%; width: 48px; height: 5px; margin-left: -24px; border-radius: 3px; background: var(--grip); }
 @media (max-width: 600px) and (max-aspect-ratio: 1/1) {
-  dialog:not(#dlg-promo, #dlg-end) { width: 100vw; max-width: none; margin: auto 0 0; border-radius: 20px 20px 0 0; max-height: 88dvh; }
-  dialog#dlg-view { max-height: 50dvh; }          /* the board must stay in sight while its look changes */
-  dialog header { padding-top: 10px; } dialog header::before { content: ""; position: absolute; top: -8px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--line); }
+  dialog:not(#dlg-promo, #dlg-end, #dlg-view) { width: 100vw; max-width: none; margin: auto 0 0; border-radius: 20px 20px 0 0; max-height: 88dvh; }
 }
 
-/* The View sheet stays at an edge, so the board remains visible while you change it. */
-dialog.low { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(620px, 100vw); max-height: 44dvh; border-radius: 18px 18px 0 0; z-index: 5; }
-@media (min-aspect-ratio: 1/1) { dialog.low { inset: 0 0 0 auto; margin: 0; width: min(330px, 46vw); max-height: none; height: 100%; border-radius: 18px 0 0 18px; } }
+/* The View menu lies at an edge, and the board moves to the free part of the screen. In portrait the
+   player sets its height with the grip (src/sheets.js). In landscape it stands at the right side. */
+dialog.low { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(620px, 100vw); max-width: none; height: 46dvh; max-height: calc(100dvh - 24px); border-radius: 20px 20px 0 0; z-index: 5; box-shadow: 0 -10px 40px #0004; }
+@media (min-aspect-ratio: 1/1) { dialog.low { inset: 0 0 0 auto; margin: 0; width: min(340px, 46vw); max-height: none; height: 100% !important; border-radius: 20px 0 0 20px; } }
+main > :not(#slot) { transition: opacity .2s, background .25s, color .25s; } .viewing main > :not(#slot) { opacity: 0; pointer-events: none; }
 
 #dlg-promo { width: fit-content; } #promo { display: flex; padding: 10px; gap: 4px; }
 #promo button { width: min(20vw, 104px); aspect-ratio: 1; border: 0; border-radius: 12px; background: none; padding: 0; } #promo button:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); } #promo img { width: 100%; }

@@ -172,7 +172,17 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Check for private data before the push:** all commits carry only the account name and the no-reply address. The one mail address in the files belongs to the author of chess.js and is part of its license text.
 - **Player names in the tests:** Tom and a Hebrew name. The user confirmed that both are made up, so they stay. The Hebrew name covers text from right to left.
 
+## 2026-12-28: version 14, a clean start
+
+- **Check on the user's iPhone,** version 13 at the public address, in Chrome: the app starts after a short time, and the View menu says "Saved on this device". Not checked yet: the start without internet.
+- **A fault that the user saw there:** during the load, "White" and "Black" lay on top of each other on one card. The cause: `style.css` puts both cards at the bottom, and only `main.js` moves one to the top. Versions 1 to 13 have the same start values in `index.html`.
+- **Now only the loading text shows during the start.** The cards, the buttons and the board then appear together. It is one rule with `main:has(#loading)`. It also hides the empty picture frames, the words "White" and "Black" before the saved names, and buttons that do not react yet.
+- **Set aside:** both cards at their right places during the load. They would show an empty picture, no time and no saved names.
+- **Check** in a desktop Chrome: pictures of the loading state of version 13 (shows the fault) and version 14 (does not), and of version 14 after the start.
+
 ## Ideas for later
+
+- A message if the start stops, for example because a file did not arrive or the 3D view failed. Now the loading text stays for ever in that case.
 
 - A different time for each player, names of openings, a small tournament for three or more players.
 - An icon and a manifest for the Home Screen. On an iPhone, this also protects the stored games from the seven-day limit (see version 9).

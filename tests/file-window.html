@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check: the file window</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<!-- The style sheet of the app, so that the buttons and the menu have the same conditions as there. All colours are its tokens. -->
+<link rel="stylesheet" href="../style.css">
+<style>
+  /* The app never scrolls as a page. This page must, on a small screen. */
+  html, body { height: auto; min-height: 100%; } body { overflow: auto; }
+  .page { max-width: 34rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; display: grid; gap: 1rem; }
+  .page p, .page ol { margin: 0; }
+  .page button { min-height: 3.25rem; padding: .4rem 1rem; border: 1.5px solid currentColor; border-radius: 10px; background: var(--card); font-weight: 600; }
+  .page ol { padding: 1rem 1rem 1rem 2.25rem; border-radius: 14px; background: var(--card); display: grid; gap: .5rem; }
+  .one { display: grid; gap: 4px; position: relative; }
+  /* Button 3: the field takes part in the layout, but nobody sees it, and a finger cannot reach it. */
+  .unseen { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  /* Button 4: the field lies on the button, so the finger presses the field itself. */
+  .over { position: relative; display: grid; } .over input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <h2>Check: does the file window open?</h2>
+  <p>In the app, &ldquo;Load backup&rdquo; opened no window for files on an iPad. The six buttons here open that window in different ways.</p>
+  <p>Press each button once. If a window opens, close it without a file. Then send a picture of the list below.</p>
+  <button type="button" id="open">Open the menu with buttons 1 to 5</button>
+  <button type="button" id="b6">6. As button 1, but outside a menu</button>
+  <input type="file" id="f6" accept=".json,application/json" hidden>
+  <ol aria-label="Results"><li data-result="1"></li><li data-result="2"></li><li data-result="3"></li><li data-result="4"></li><li data-result="5"></li><li data-result="6"></li></ol>
+  <p id="problem" role="status"></p>
+  <p id="browser"></p>
+</div>
+
+<!-- The same structure as the Game menu of the app -->
+<dialog id="menu" aria-labelledby="h-menu">
+  <form method="dialog">
+    <header><h2 id="h-menu">Buttons 1 to 5</h2><button class="x" value="close" aria-label="Close">&times;</button></header>
+    <section>
+      <div class="one"><div class="row"><button type="button" id="b1">1. As in the app now</button></div><p class="quiet" data-result="1"></p>
+        <input type="file" id="f1" accept=".json,application/json" hidden></div>
+      <div class="one"><div class="row"><button type="button" id="b2">2. Without the filter for .json files</button></div><p class="quiet" data-result="2"></p>
+        <input type="file" id="f2" hidden></div>
+      <div class="one"><div class="row"><button type="button" id="b3">3. Field transparent, not hidden</button></div><p class="quiet" data-result="3"></p>
+        <input type="file" id="f3" class="unseen" accept=".json,application/json" tabindex="-1" aria-hidden="true"></div>
+      <div class="one"><div class="row over"><button type="button" tabindex="-1">4. The finger presses the field itself</button><input type="file" id="f4" accept=".json,application/json" aria-label="4. The finger presses the field itself"></div><p class="quiet" data-result="4"></p></div>
+      <div class="one"><div class="row"><button type="button" id="b5">5. As button 1, with the sound of the app</button></div><p class="quiet" data-result="5"></p>
+        <input type="file" id="f5" accept=".json,application/json" hidden></div>
+    </section>
+  </form>
+</dialog>
+
+<script type="module">
+// What opens the file window on an iPad? Each button changes one thing against button 1, which does
+// the same as "Load backup" in src/main.js. The page only looks at the name and size of a chosen file.
+import { makeSheet } from '../src/sheets.js';
+import * as sound from '../src/sound.js';
+
+const $ = (id) => document.getElementById(id);
+const say = (n, text) => { for (const e of document.querySelectorAll(`[data-result="${n}"]`)) e.textContent = text; };
+const presses = {};
+
+/** `source` is the element that gets the press of the finger. */
+function watch(n, source, field) {
+  say(n, 'not pressed yet');
+  source.addEventListener('click', () => {
+    presses[n] = (presses[n] ?? 0) + 1;
+    // A browser opens a file window only while it counts a press of the player as "active".
+    const active = navigator.userActivation?.isActive;
+    say(n, `press ${presses[n]} arrived${active === false ? ' (not counted as active)' : ''}, no answer from a file window`);
+    if (source !== field) try { field.click(); } catch (x) { say(n, `error: ${x.message}`); }
+  });
+  // One of these two events comes when the window closes. So each of them proves that it was open.
+  field.addEventListener('cancel', (e) => { e.stopPropagation(); say(n, `WINDOW OPENED (press ${presses[n]}), closed without a file`); });
+  field.addEventListener('change', () => { const f = field.files[0]; if (f) say(n, `WINDOW OPENED (press ${presses[n]}), file ${f.name}, ${f.size} bytes`); field.value = ''; });
+}
+
+addEventListener('error', (e) => { $('problem').textContent = `Error: ${e.message}`; });
+$('browser').textContent = navigator.userAgent;
+$('open').onclick = () => $('menu').showModal();
+makeSheet($('menu'));                             // the app moves its menus with the same code
+for (const n of [1, 2, 3, 5, 6]) watch(n, $('b' + n), $('f' + n));
+watch(4, $('f4'), $('f4'));
+// In the app, these listeners run before the button gets its press (see the end of src/main.js). Here only for button 5.
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(e, (x) => { if (x.target.closest?.('#b5')) sound.wake(); }, { capture: true, passive: true });
+</script>
+</body>
+</html>

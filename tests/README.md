@@ -23,3 +23,5 @@ The checks write their pictures and files to `tests/out/`. Git ignores this fold
 | `check-start-button.py` | The Start button stays between the pieces | positive numbers |
 | `check-review.py` | The words and buttons of a review | `[0, 4, 0, 1, 0]` |
 | `check-offline.py` | The app opens after the server has stopped, and a new version arrives | no failed requests |
+
+One check runs by hand on a real device: `file-window.html` shows which way of opening a file window works there. Its public address is https://levnir.github.io/chessboard/tests/file-window.html

@@ -182,13 +182,23 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 ## 2026-12-28: version 15, one font for the loading text
 
-- **Offline use works on the user's iPhone** (version 14, Chrome, flight mode on, Wi-Fi and mobile data off): the app opens. He also confirmed the clean start of version 14. Not checked yet: the iPad and Android.
+- **Offline use works on the user's iPhone** (version 14, Chrome, flight mode on, Wi-Fi and mobile data off): the app opens. He also confirmed the clean start of version 14. Not checked yet: Android.
 - **What the user saw on the iPad:** the letters of the loading text changed their size. The cause in the code: `font-display: swap` shows a text in a font of the device until the app's font arrives, and that font is wider. This was not measured on an iPad.
 - **Now `font-display: block`:** a text stays invisible until its font is there, for 3 seconds at most. `index.html` loads the font of the loading text (weight 500, 22 kB) at the very beginning.
 - **Set aside:** the loading text always in a font of the device. It would look different from the rest of the app.
 - **Check** in a desktop Chrome, with a server that sends the fonts late, and without "Arial Narrow", which Windows has. Width of the loading text:
   - Font 1.5 s late: version 14 shows 261 px and then 227 px. Version 15 shows nothing and then 227 px.
   - Font 5 s late: version 15 shows nothing, 261 px after 3 seconds, and then 227 px. So on a very slow connection the change can still occur.
+- **Check on the user's iPad** (version 15, Chrome, after he deleted the browsing data): the letters of the loading text keep their size, and the View menu says "Saved on this device". With flight mode on, Wi-Fi off and Chrome closed before, the app opens from the bookmark and a game starts.
+
+## 2026-12-28: "Load backup" does nothing on the iPad (open)
+
+- **What the user saw** (version 15, Chrome on the iPad): a press on "Load backup" opens no window for files. The history was empty at that time.
+- **Not found by the earlier checks:** `tests/check-games.py` puts the file directly into the hidden field and never presses the button.
+- **Measured:** in a desktop Chrome, a simulated tap on the button opens the window. So the fault is not in the logic of the page alone.
+- **The cause is not known.** Four WebKit reports were read (58208, 277884, 234566, 220182). None describes this case.
+- **Next:** the user presses the six buttons of `tests/file-window.html` on the iPad. Each one opens the window in a different way: as now, without the filter for `.json`, with a transparent field, with the finger on the field itself, with the sound of the app, and outside a menu. In a desktop Chrome, all six work.
+- **Also seen:** "Save backup" is hidden while the history is empty, and the menu does not say why. An idea: show it grey, with one line that explains it. The user has not decided.
 
 ## Ideas for later
 

@@ -25,6 +25,6 @@ A web app: a 3D chessboard with a clock for two people on one device. Plain Java
 
 Items 1 to 3 (Git history, GitHub, GitHub Pages) are done: see `DOCUMENTATION.md`.
 
-4. **Checks on real devices at the public address,** one at a time. Done: offline use on the iPhone (Chrome). Open: offline use on the iPad and on Android (open once, switch on flight mode, open again from the bookmark), save and load a backup, "Sounds in silent mode too".
+4. **Checks on real devices at the public address,** one at a time. Done: offline use on the iPhone and the iPad (Chrome). Open: offline use on Android (open once, switch on flight mode, open again from the bookmark), save and load a backup ("Load backup" opens no window on the iPad, the cause is open: see the end of `DOCUMENTATION.md`), "Sounds in silent mode too".
 5. **A license for the code** of the repository: the user has not decided yet.
 6. `versions/` stays on this machine only (`.gitignore`). The tags are on GitHub, so the user can delete the folders `v1` to `v13`. The listening page `versions/sound-choice-1` is in no tag: he must decide about it first.

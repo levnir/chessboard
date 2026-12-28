@@ -156,6 +156,14 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **The private pages in Claude** ("Chessboard for two" v1 to v13) stay there. They do not follow changes that are made here.
 - **Not confirmed by the user on a real device:** offline use, the backup download outside Claude, "Sounds in silent mode too", "Keep the screen on". Confirmed: pieces, boards, menus, the Start button, the sounds of the moves without noise. About version 12 with the three signals he said "It looks good".
 
+## 2026-12-28: the Git history
+
+- **Result:** 13 commits with the dates and messages of `versions/commits.txt`, and the tags `v1` to `v13`. The project files of the local machine follow in a 14th commit. Nothing is on GitHub yet.
+- **Identity:** the name and the mail address of the commits are set for this repository only. The address is the no-reply address of GitHub, because the repository becomes public.
+- **A fault in the first try:** the loop from the cloud used one Git index for all versions. Git compares the size and the time of a file with the index, and does not read the file if both are equal. Some files had the same size and the same time in two versions, so the tag got the old file: `src/scene.js` in `v9`, `src/main.js` and `sw.js` in `v11`, `sw.js` in `v13`. `git status` showed only the last one.
+- **The repair:** the commits were made again with an empty index for each version (`GIT_INDEX_FILE`), so Git read every file.
+- **Check:** all 366 files of the 13 tags have the same bytes as the files in `versions/`. A checksum shows that `versions/` did not change.
+
 ## Ideas for later
 
 - A different time for each player, names of openings, a small tournament for three or more players.

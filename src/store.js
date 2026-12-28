@@ -7,7 +7,7 @@ const FRESH = {
   names: { w: '', b: '' },
   people: [],                                   // names typed before, for the suggestions
   time: { base: 600, inc: 0 },                  // seconds. base 0 = no clock
-  view: { seat: 'face', tilt: 68, set: 'wood', hints: true, volume: 60, tone: 'wood', awake: true, evenSilent: false },
+  view: { seat: 'face', tilt: 68, set: 'wood', hints: true, volume: 60, awake: true, evenSilent: false },
   games: [],                                    // finished games, the newest first
   game: null,                                   // the game on the board
 };

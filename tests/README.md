@@ -4,7 +4,9 @@ Each check opens the app in Chrome, touches it, and prints one line for each res
 
     python tests/check-start.py
 
-They need Python 3 with the package `playwright`, and Google Chrome. They come from a cloud machine without a graphics card, so some of them wait longer than necessary. They were written fast, one for each question of the user, and are not polished.
+They need Python 3 with the package `playwright`, and Google Chrome. They come from a cloud machine without a graphics card, so some of them wait longer than necessary. They were written fast, one for each question of the user, and are not polished. The player names in them are made up.
+
+The checks write their pictures and files to `tests/out/`. Git ignores this folder, because each run makes them again.
 
 | File | What it checks | Good result |
 |---|---|---|

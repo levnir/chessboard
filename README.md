@@ -2,6 +2,8 @@
 
 A 3D chessboard for two people who play on one device, with a chess clock. It runs in the browser of a phone, a tablet or a computer. There is no server behind it, and nothing leaves the device.
 
+**Play:** https://levnir.github.io/chessboard/
+
 - **Board:** realistic Staunton pieces on wood, graphite or a tournament board. The camera angle is free.
 - **Play:** drag a piece, or tap it and then its new square. The app knows all the rules.
 - **Clock:** twelve common time controls, a custom one, or no clock.

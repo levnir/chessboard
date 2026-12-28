@@ -5,13 +5,14 @@ A web app: a 3D chessboard with a clock for two people on one device. Plain Java
 ## Rules of this project
 
 - **Work in rounds.** The user tries the app on his iPhone and iPad and gives feedback. Each round makes one new version. He decides by looking and listening, so show him something to try instead of a long description.
-- **Never lose an earlier version.** Each version is one commit with a tag (`v14`, `v15`, ...). Until the tags are on GitHub, the folders in `versions/` are the only copy outside `.git`: do not change them.
+- **Never lose an earlier version.** Each version is one commit with a tag (`v14`, `v15`, ...). The tags are on GitHub. Never move or delete one.
 - **A new version changes three places:** the version text in `sw.js` and in `src/main.js` (the same UTC time in both, or players keep old files), and the number in "Version 13, ..." in `src/main.js`. Then add an entry to `DOCUMENTATION.md`.
 - **A new file** must also go into the list `FILES` in `sw.js`, or the app fails offline.
 - **Do not bring back what the user rejected.** See "Set aside" in `DOCUMENTATION.md`. Final for him: the three boards, the four wood sounds, the three signals, volume 100%, camera angle 60 degrees, "Side by side" first.
 - **Wood is the sound of the pieces only.** No hidden sounds: a "silent" murmur in version 9 was clearly audible on his device.
 - **iPhone and iPad allow sound only after a real tap.** A drag is not enough. The Start and Continue buttons give that tap, so each way into a game must go through them.
-- **The repository becomes public.** No real names, addresses or keys in it, also not in the tests.
+- **The repository is public:** `https://github.com/levnir/chessboard`. No real names, addresses or keys in it, also not in the tests.
+- **A push to `main` publishes the app** at `https://levnir.github.io/chessboard/` (GitHub Pages).
 - **Words on the screen** are plain English with British spelling ("colours").
 
 ## Traps
@@ -22,10 +23,8 @@ A web app: a 3D chessboard with a clock for two people on one device. Plain Java
 
 ## Open work
 
-Item 1, the Git history, is done: see `DOCUMENTATION.md`.
+Items 1 to 3 (Git history, GitHub, GitHub Pages) are done: see `DOCUMENTATION.md`.
 
-2. **GitHub.** A public repository, for example `chessboard`. Ask the user before you create it and before the first push.
-3. **GitHub Pages** from the branch `main`, folder `/`. Add an empty file `.nojekyll`.
 4. **Checks on real devices at the public address,** one at a time: open once, switch on flight mode, open again from the bookmark (Chrome on iPhone and iPad, then Android). Save and load a backup. "Sounds in silent mode too".
 5. **A license for the code** of the repository: the user has not decided yet.
-6. `versions/` stays on this machine only (`.gitignore`). When the tags are on GitHub, tell the user that he can delete it. The listening page `versions/sound-choice-1` is in no tag, so ask him about it first.
+6. `versions/` stays on this machine only (`.gitignore`). The tags are on GitHub, so the user can delete the folders `v1` to `v13`. The listening page `versions/sound-choice-1` is in no tag: he must decide about it first.

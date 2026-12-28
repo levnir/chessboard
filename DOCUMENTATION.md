@@ -158,11 +158,19 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 ## 2026-12-28: the Git history
 
-- **Result:** 13 commits with the dates and messages of `versions/commits.txt`, and the tags `v1` to `v13`. The project files of the local machine follow in a 14th commit. Nothing is on GitHub yet.
+- **Result:** 13 commits with the dates and messages of `versions/commits.txt`, and the tags `v1` to `v13`. The project files of the local machine follow in a 14th commit. Nothing is on GitHub yet (it is since the next entry).
 - **Identity:** the name and the mail address of the commits are set for this repository only. The address is the no-reply address of GitHub, because the repository becomes public.
 - **A fault in the first try:** the loop from the cloud used one Git index for all versions. Git compares the size and the time of a file with the index, and does not read the file if both are equal. Some files had the same size and the same time in two versions, so the tag got the old file: `src/scene.js` in `v9`, `src/main.js` and `sw.js` in `v11`, `sw.js` in `v13`. `git status` showed only the last one.
 - **The repair:** the commits were made again with an empty index for each version (`GIT_INDEX_FILE`), so Git read every file.
 - **Check:** all 366 files of the 13 tags have the same bytes as the files in `versions/`. A checksum shows that `versions/` did not change.
+
+## 2026-12-28: GitHub and the public address
+
+- **Repository:** `https://github.com/levnir/chessboard`, public, with `main` and the tags `v1` to `v13`. It has no license yet.
+- **The app:** `https://levnir.github.io/chessboard/`, from GitHub Pages, branch `main`, folder `/`. The empty file `.nojekyll` tells GitHub to publish the files as they are. Each push to `main` publishes the app again. The first build took less than half a minute.
+- **Check of the address:** the 35 entries of `FILES` and `sw.js` have the same bytes as the local files. The `.js` files arrive as JavaScript, and http leads to https. Not checked yet: a real device.
+- **Check for private data before the push:** all commits carry only the account name and the no-reply address. The one mail address in the files belongs to the author of chess.js and is part of its license text.
+- **Player names in the tests:** Tom and a Hebrew name. The user confirmed that both are made up, so they stay. The Hebrew name covers text from right to left.
 
 ## Ideas for later
 

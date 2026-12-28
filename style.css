@@ -36,6 +36,14 @@ main > section, main > nav, main > ol { pointer-events: auto; }
 #slot { grid-area: slot; display: grid; place-items: center; }
 @media (max-aspect-ratio: 1/1) and (max-width: 600px) { #slot { margin-inline: calc(-1 * var(--gap) + 1px); } }   /* on a phone the board reaches both edges */
 #loading { font-size: 20px; }
+/* Start and Continue: in the middle of the board, where no piece stands before the first move. */
+#ask { display: grid; justify-items: center; gap: 10px; animation: come .3s .1s both; } #ask[hidden] { display: none; }
+#ask button { pointer-events: auto; border: 0; border-radius: 99px; font-weight: 600; box-shadow: 0 6px 22px #0008, 0 0 0 1px #0003; }
+#ask { --big: clamp(24px, 5.2vmin + 9px, 52px); }                  /* it grows with the board: about four squares wide */
+#ask-go { min-width: 5.6em; min-height: 2.1em; padding: 0 1.1em; background: var(--accent); color: var(--accent-ink); font-size: var(--big); }
+#ask-set { min-height: max(40px, 2.5em); padding: 0 1.2em; background: var(--sheet); color: var(--ink); font-size: max(16px, calc(var(--big) * .5)); }
+@keyframes come { from { opacity: 0; scale: .92; } }
+body[data-seat=face][data-turn=b] #ask { transform: rotate(180deg); }   /* Black continues: readable from there */
 #moves-side { display: none; }
 
 .player { grid-area: bottom; container-type: size; display: grid; border-radius: 14px; background: var(--card); padding: 10px 16px; transition: background .25s, color .25s;
@@ -157,7 +165,7 @@ dialog header::before { content: ""; position: absolute; top: 8px; left: 50%; wi
    player sets its height with the grip (src/sheets.js). In landscape it stands at the right side. */
 dialog.low { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(620px, 100vw); max-width: none; height: 46dvh; max-height: calc(100dvh - 24px); border-radius: 20px 20px 0 0; z-index: 5; box-shadow: 0 -10px 40px #0004; }
 @media (min-aspect-ratio: 1/1) { dialog.low { inset: 0 0 0 auto; margin: 0; width: min(340px, 46vw); max-height: none; height: 100% !important; border-radius: 20px 0 0 20px; } }
-main > :not(#slot) { transition: opacity .2s, background .25s, color .25s; } .viewing main > :not(#slot) { opacity: 0; pointer-events: none; }
+main > :not(#slot) { transition: opacity .2s, background .25s, color .25s; } .viewing main > :not(#slot) { opacity: 0; pointer-events: none; } .viewing #ask { visibility: hidden; }
 
 #dlg-promo { width: fit-content; } #promo { display: flex; padding: 10px; gap: 4px; }
 #promo button { width: min(20vw, 104px); aspect-ratio: 1; border: 0; border-radius: 12px; background: none; padding: 0; } #promo button:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); } #promo img { width: 100%; }

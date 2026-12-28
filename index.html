@@ -21,7 +21,7 @@
     <div class="taken"></div>
   </section>
 
-  <div id="slot"><p id="loading">The pieces are on their way&hellip;</p></div>
+  <div id="slot"><div id="ask" hidden><button type="button" id="ask-go">Start</button><button type="button" id="ask-set">Players and clock</button></div><p id="loading">The pieces are on their way&hellip;</p></div>
 
   <section class="player" id="player-w" aria-label="White">
     <button class="who" type="button"><img alt=""><span class="name" dir="auto">White</span><b class="score"></b></button>
@@ -68,7 +68,7 @@
       <label>Minutes<input id="custom-min" type="number" inputmode="decimal" min="0.5" max="600" step="0.5"></label>
       <label>Seconds for each move<input id="custom-inc" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
     </div>
-    <button type="button" class="main" id="start">Start a new game</button>
+    <button type="button" class="main" id="start">Done</button>
   </form>
 </dialog>
 

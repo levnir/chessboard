@@ -107,6 +107,18 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Set aside: a downloaded HTML file.** iOS does not run scripts in the Files app. An iOS shortcut can open the text of a page as a `data:` address in Safari, but such a page has no memory for games and names. On Android, Chrome opens a downloaded file, but the address belongs to the file and not to a site, so the memory is not sure either.
 - **A limit of iOS to remember:** Safari deletes what a site stored after seven days of browser use without a visit to that site. This includes the offline copy and the games. A web app on the Home Screen is exempt. Whether Chrome on iOS does the same must be tested or assumed. The backup protects the games.
 
+## 2026-12-28: version 10, after the user's feedback
+
+- **No sound for dragged moves, and a sound when the View menu opened.** The user confirmed the cause on his device: with version 9 freshly loaded, a first move by two taps has a sound, a first move by drag has none. WebKit (all browsers on iPhone and iPad) accepts a tap as permission for sound, but not a touch that slides (WebKit bug 248265, open). Each dragged move waited for the permission, and the tap on View then released all waiting sounds at once. Version 8 behaves the same.
+- **A natural start.** The user does not want a "Tap for sound" label. His idea: the app opened with a game already running, and the players should begin it themselves, with at least one tap. Now the board is set up, no clock runs and no piece moves until a player presses **Start** in the middle of the board. No piece stands there before the first move. Below it, **Players and clock** opens the settings.
+- **Every way into a game goes through that button:** the opening of the app, a new game, a rematch. A game that was interrupted (page closed, Pause) shows **Continue** at the same place, also a game without a clock.
+- **White's clock runs from Start on,** as at a real board. Before: White's first move was free and started Black's clock. With a Start button, two different starts would confuse.
+- **Another app or a phone call stops the clock** (before: it ran on), because the sound of an iPhone may be gone after that, and Continue is the tap that brings it back.
+- **Late sounds are dropped:** a sound that cannot start within 300 ms stays silent (`LATE_MS` in `src/sound.js`).
+- **The settings menu:** its button says "Done" before the start, because the board already shows each choice.
+- **Set aside:** a "Tap for sound" label (the user does not like it), and a separate start screen (it would hide the board).
+- **Checks** in a desktop Chrome with real touch events and an imitation of the WebKit rule: 34 checks of all ways into a game, 47 of the menus, layout, touch picking, replay, backup, offline use. All passed. Not checked: a real iPhone or iPad.
+
 ## Ideas for later
 
 - A different time for each player, names of openings, a small tournament for three or more players.

@@ -10,7 +10,7 @@ import { makeSheet } from './sheets.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 08:13:13 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 09:07:00 UTC';                    // date and time of the build, UTC
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
 const SEATS = [
   ['side', 'Side by side', 'The board stays as it is'],
@@ -35,7 +35,10 @@ const onBoard = () => replay?.chess ?? chess;
 
 // ---------------------------------------------------------------- the game
 // store.game: { moves: [{from, to, promotion}], times: [clock before each move], left: {w, b},
-//               time: {base, inc}, paused, over: null | {result, reason} }
+//               time: {base, inc}, begun, paused, over: null | {result, reason} }
+// A game is set up first, and it begins when a player presses Start on the board (see ask()). So nothing
+// runs before the players are ready. That press also has a second use: an iPhone lets a page play sound
+// only after a real tap, and a player who drags the pieces never taps.
 
 const clock = new Clock(onTick, (s) => {
   // By the rules, no win on time against a player who has only the king left.
@@ -51,19 +54,22 @@ const iso = (t) => `\u2068${t}\u2069`, called = (s) => iso(name(s));
 
 function newGame() {
   const { base, inc } = store.time, ms = base * 1000;
-  store.game = { moves: [], times: [], left: { w: ms, b: ms }, time: { base, inc }, paused: false, over: null };
+  store.game = { moves: [], times: [], left: { w: ms, b: ms }, time: { base, inc }, begun: false, paused: false, over: null };
   chess.reset(); clock.set(game().left, inc * 1000);
   selected = null; view.setMarks({ last: [], selected: null, targets: [], hover: null, check: null });
   show({ animate: true }); refresh(); lean();
 }
 
 function restore() {
-  if (!game()) return newGame();
+  // A finished game is in the history already, so set up the next one.
+  if (!game() || game().over) return newGame();
   chess.reset();
   try { game().moves.forEach((m) => chess.move(m)); } catch { store.game = null; return newGame(); }
+  game().begun ??= game().moves.length > 0;      // a game from version 9 or earlier
   clock.set(game().left, game().time.inc * 1000);
   // The time does not run while the page is closed. The players start it again together.
-  if (timed() && game().moves.length && !game().over) game().paused = true;
+  // Without a clock this holds too, because of the sound.
+  if (game().begun) game().paused = true;
   show({ animate: false }); marks(); refresh(); lean(false);
 }
 
@@ -79,8 +85,7 @@ function commit(from, to, promotion) {
     if (chess.isCheckmate()) finish(m.color === 'w' ? '1-0' : '0-1', 'Checkmate');
     else finish('1/2-1/2', chess.isStalemate() ? 'Stalemate' : chess.isInsufficientMaterial() ? 'Not enough pieces to checkmate' : chess.isThreefoldRepetition() ? 'The same position three times' : '50 moves without a capture or a pawn move');
   } else if (timed()) {
-    // White's first move is free. It starts Black's clock.
-    g.moves.length === 1 ? clock.start('b') : clock.press();
+    clock.press();
     beeped = false; stayAwake();
   }
   refresh();
@@ -93,8 +98,7 @@ function undo() {
   if (g.over) { store.games.shift(); g.over = null; g.paused = timed(); }
   chess.undo(); g.moves.pop();
   clock.set(g.times.pop(), g.time.inc * 1000);
-  if (timed() && g.moves.length && !g.paused) clock.start(chess.turn());
-  if (!g.moves.length) g.paused = false;
+  if (timed() && !g.paused) clock.start(chess.turn());
   selected = null; show({}); marks(); refresh(); setTimeout(lean, 160);
 }
 
@@ -113,13 +117,26 @@ function finish(result, reason) {
   }, END_DELAY_MS);
 }
 
-function pause(on = !game().paused) {
+/** Start, pause or continue. White's clock runs from the start on, as at a real board. */
+function run(on) {
   const g = game();
-  if (!timed() || !g.moves.length || g.over) return;
-  g.paused = on;
-  on ? clock.stop() : (clock.start(chess.turn()), stayAwake());
-  refresh();
+  if (g.over || (!on && !g.begun)) return;
+  if (on) g.begun = true;
+  g.paused = !on; selected = null; marks();
+  if (timed()) on ? (clock.start(chess.turn()), stayAwake()) : clock.stop();
+  refresh(); keep();
 }
+const waits = () => !replay && !game().over && (!game().begun || game().paused);
+
+/** The button in the middle of the board: Start or Continue. */
+function ask() {
+  const g = game();
+  $('ask').hidden = !waits();
+  $('ask-go').textContent = g.begun ? 'Continue' : 'Start';
+  $('ask-set').textContent = g.begun ? 'New game' : 'Players and clock';
+}
+/** Somebody touches a piece too early: show where to press. */
+function nudge() { $('ask-go').animate([{ scale: 1 }, { scale: 1.09 }, { scale: 1 }], { duration: 260, easing: 'ease-out' }); }
 
 function pgn() {
   const d = new Date(), two = (n) => String(n).padStart(2, '0'), g = game();
@@ -159,7 +176,7 @@ function pick(near) {
   sound.wake();
   const g = game();
   if (g.over || replay) return null;
-  if (g.paused) { toast('The clock is paused'); return null; }
+  if (waits()) { nudge(); return null; }
   const own = near.filter((n) => chess.get(n.square)?.color === chess.turn());
   if (selected) {
     const goals = targets(selected).map((m) => m.to), goal = near.find((n) => goals.includes(n.square));
@@ -246,22 +263,23 @@ function refresh() {
   const sum = (s) => taken[s].reduce((n, p) => n + VALUE[p], 0) + h.reduce((n, m) => n + (m.color === s && m.promotion ? VALUE[m.promotion] - 1 : 0), 0);
   for (const s of 'wb') {
     const el = $('player-' + s), q = (c) => el.querySelector(c), lead = sum(s) - sum(other(s));
-    el.classList.toggle('turn', replay ? last?.color === s : !g.over && turn === s);
+    el.classList.toggle('turn', replay ? last?.color === s : !g.over && g.begun && turn === s);
     q('.name').textContent = replay ? replay.g[s] : name(s); q('.score').textContent = t ? half(t[s]) : '';
     q('.who img').src = thumbs[s + 'K'] ?? '';
     q('.note').textContent = replay ? (last?.color === s ? `${Math.ceil(ply / 2)}. ${last.san}` : '') : g.over ? (g.over.result === '1/2-1/2' ? 'Draw' : (g.over.result === '1-0') === (s === 'w') ? 'Winner' : '')
-      : turn !== s ? '' : g.paused ? 'Paused' : chess.inCheck() ? 'Check' : !g.moves.length && timed() ? 'Your move starts the clock' : 'Your move';
+      : turn !== s || !g.begun ? '' : g.paused ? 'Paused' : chess.inCheck() ? 'Check' : 'Your move';
     const order = 'qrbnp', row = q('.taken'); row.replaceChildren();
     taken[s].sort((a, b) => order.indexOf(a) - order.indexOf(b)).forEach((p) => { const i = new Image(); i.src = thumbs[other(s) + p.toUpperCase()] ?? ''; i.alt = p; row.append(i); });
     if (lead > 0) { const n = document.createElement('span'); n.textContent = '+' + lead; row.append(n); }
     drawTime(s, clock.read(s));
   }
-  const running = timed() && g.moves.length > 0 && !g.over;
+  const running = timed() && g.begun && !g.over;
   $('do-pause').disabled = !running; $('do-undo').disabled = !g.moves.length;
-  $('do-pause').querySelector('span').textContent = g.paused ? 'Go on' : 'Pause';
+  $('do-pause').querySelector('span').textContent = g.paused ? 'Continue' : 'Pause';
   $('do-pause').querySelector('path').setAttribute('d', g.paused ? 'M8 5.5v13l10.5-6.5Z' : 'M9 5v14M15 5v14');
   for (const id of ['resign-w', 'resign-b', 'draw']) $(id).disabled = Boolean(g.over) || !g.moves.length;
-  $('start').textContent = g.moves.length && !g.over ? 'End this game and start a new one' : 'Start a new game';
+  ask();
+  $('start').textContent = !g.begun ? 'Done' : g.over ? 'Set up a new game' : 'End this game and set up a new one';
   for (const id of ['moves-side', 'moves-sheet']) {
     const rows = [];
     for (let i = 0; i < all.length; i += 2) {
@@ -314,7 +332,13 @@ function toast(text) {
 // A phone that dims in the middle of a game is a nuisance. Not every browser allows this.
 let lock = null;
 async function stayAwake() { if (!store.view.awake || lock || document.hidden) return; try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => (lock = null)); } catch { lock = null; } }
-document.addEventListener('visibilitychange', () => { keep(); if (!document.hidden && clock.side) stayAwake(); });
+// A phone call or another app stops the clock, as closing the page does. The players continue together.
+// On an iPhone the sound may be gone after that, so there a game without a clock asks for a tap too.
+document.addEventListener('visibilitychange', () => {
+  const g = game(), active = g.begun && !g.paused && !g.over;
+  if (active && (document.hidden ? timed() : !sound.isReady())) run(false);
+  keep();
+});
 addEventListener('pagehide', keep);
 
 // ---------------------------------------------------------------- replay of a past game
@@ -324,7 +348,7 @@ function startReplay(g) {
   try { c.loadPgn(g.pgn); } catch { return toast('The moves of this game cannot be read'); }
   const moves = c.history({ verbose: true });
   c.reset();
-  if (clock.side) pause(true);              // the game on the board waits
+  if (clock.side) run(false);              // the game on the board waits
   selected = null; replay = { g, chess: c, moves, i: 0, timer: 0 };
   show({}); marks(); refresh(); lean();
 }
@@ -443,8 +467,8 @@ function drawTimes() {
     timeChanged(); drawTimes(); $(`time-${v}`)?.focus();
   });
 }
-// Before the first move the clocks can still follow the choice. A running game keeps its own time.
-function timeChanged() { if (!game().moves.length) { const { base, inc } = store.time; game().time = { base, inc }; clock.set({ w: base * 1000, b: base * 1000 }, inc * 1000); } refresh(); }
+// Before the start the clocks still follow the choice. A running game keeps its own time.
+function timeChanged() { if (!game().begun) { const { base, inc } = store.time; game().time = { base, inc }; clock.set({ w: base * 1000, b: base * 1000 }, inc * 1000); } refresh(); }
 const number = (el, lo, hi, d) => { const n = parseFloat(el.value); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 for (const id of ['custom-min', 'custom-inc']) $(id).oninput = () => {
   store.time = { base: Math.round(number($('custom-min'), 0.5, 600, 10) * 60), inc: Math.round(number($('custom-inc'), 0, 180, 0)), custom: true };
@@ -465,13 +489,16 @@ const remember = () => { for (const s of 'wb') { const n = store.names[s].trim()
 $('dlg-new').onclose = () => { remember(); keep(); };
 const swap = () => { store.names = { w: store.names.b, b: store.names.w }; };
 $('swap').onclick = () => { swap(); openNew(); };
-$('start').onclick = () => { $('dlg-new').close(); newGame(); };
+// Before the start, the board already shows the choices. So this button only closes the menu then.
+$('start').onclick = () => { $('dlg-new').close(); if (game().begun) newGame(); };
+$('ask-go').onclick = () => run(true);
+$('ask-set').onclick = openNew;
 $('rematch').onclick = () => { $('dlg-end').close(); swap(); newGame(); };
 $('end-replay').onclick = () => { $('dlg-end').close(); startReplay(store.games[0]); };
 $('end-new').onclick = () => { $('dlg-end').close(); openNew(); };
 
 $('do-new').onclick = openNew;
-$('do-pause').onclick = () => pause();
+$('do-pause').onclick = () => run(game().paused);
 $('do-undo').onclick = undo;
 $('do-game').onclick = () => { lists(); drawTabs(); $('dlg-game').showModal(); refresh(); };
 
@@ -515,7 +542,7 @@ $('volume').onchange = () => { hear(); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 9, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 10, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // Offline use, see sw.js. Claude's viewer and a local file refuse it, and the page then works as before.
 // The line in the View menu tells the players before a flight whether the app is on the device.
 navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {

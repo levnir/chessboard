@@ -30,6 +30,7 @@ const SPEAKER_HZ = 450;                                           // the speaker
 // that the first sound after a pause is weak. So each touch starts a very faint murmur, about 66 dB
 // below full level. Nobody hears it, but the speaker is then awake when the piece lands.
 const MURMUR = { seconds: 3, level: 0.0005 };
+const LATE_MS = 300;                                              // a sound that would come later than this stays silent
 const COLD_START_S = 0.12;                                        // the first sound of a visit waits until the output runs
 const LEVEL = 0.62;                                               // highest value of a sound at full volume
 
@@ -191,10 +192,14 @@ function touch(kind, at, power = 1, speed = 1) {
   g.gain.value = power * pick.even * (0.94 + 0.06 * Math.random());
   s.connect(g).connect(out); s.start(at, pick.offset);
 }
+/** False if a touch must first give the page its sound (back). */
+export const isReady = () => !volume || ctx?.state === 'running';
 export function play(name) {
   if (!volume || !ctx) return;
-  // The first touch may still be starting the sound: wait for it, or the first move is silent.
-  if (ctx.state !== 'running') { wake()?.then(() => { if (ctx.state === 'running') play(name); }, () => {}); return; }
+  // The first touch may still be starting the sound: wait for it, or the first move is silent. But wait
+  // only a moment. On an iPhone a drag gives no permission for sound, so the promise can stay open for
+  // many moves. Without this limit, all their sounds came together at the next tap.
+  if (ctx.state !== 'running') { const asked = performance.now(); wake()?.then(() => { if (ctx.state === 'running' && performance.now() - asked < LATE_MS) play(name); }, () => {}); return; }
   const t = Math.max(ctx.currentTime + 0.01, COLD_START_S);
   if (name === 'move') touch('board', t);
   if (name === 'capture') { touch('wood', t, 0.55); touch('board', t + 0.085, 1); }

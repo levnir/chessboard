@@ -8,7 +8,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 - `src/scene.js`: 3D view, camera, light, touch input. It does not know the rules.
 - `src/pieces.js`: the six shapes, computed from profile curves (five pieces) and an implicit surface (knight, bishop's head).
 - `src/materials.js`: wood and marble, computed from the position inside the body.
-- `src/sheets.js`: the menus move with a finger. `src/clock.js`, `src/sound.js`: clock and sounds. `src/store.js`: localStorage (`chessboard.v1`) and the backup file.
+- `src/sheets.js`: the menus move with a finger. `src/pull.js`: a pull down on the upper card loads the app again. `src/clock.js`, `src/sound.js`: clock and sounds. `src/store.js`: localStorage (`chessboard.v1`) and the backup file.
 - `sw.js`: the copy of all files on the device, for offline use. `serve.py`: a small server for the work on the app. `tests/`: the checks.
 - `vendor/`: three.js 0.186.0 (MIT), chess.js 1.4.0 (BSD-2-Clause). `assets/`: the font Barlow Semi Condensed (OFL), and recordings by Kenney and from OpenGameArt (all CC0, see `assets/sounds/LICENSE.txt`).
 
@@ -218,6 +218,16 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Set aside:** a dark message in the light theme and a light one in the dark theme (contrast 15 and 12).
 - **Known side effect:** the Start button has the same green. If a player closes the menu while the message still shows, the message lies partly on that button, and only its shadow separates them.
 - **Check** in a desktop Chrome: the message is the same as in the chosen picture, pixel by pixel, in both themes.
+- **Silent mode, checked by the user on the iPhone:** in silent mode the app is silent, and outside it the sounds come back. With "Sounds in silent mode too" on, the sounds play in silent mode as well, and with it off they stop.
+
+## 2026-12-28: version 18, a pull down loads the app again
+
+- **The user's request:** on the iPhone, he could not refresh the page by a swipe down. The app blocks that swipe, because Black's pieces move down on the screen, and a move must not reload the page.
+- **Now a pull down on the upper card reloads the app** (`src/pull.js`). It must be 120 px long. A label says "Pull down to reload" and then "Let go to reload". A finger that goes back up cancels it. The board, the lower card and the rest of the page do not react. A running game waits at "Continue" after it.
+- **It gets a new version at once:** before the reload, the app asks for a new version and waits until it is stored, for 15 seconds at most. Before, a new version showed only at the second opening. Without internet, the copy on the device starts again.
+- **Not the browser's own pull:** it acts on the whole page, so the board would not be safe. It is also not known whether it would work in Chrome on the iPhone.
+- **Set aside by the user:** a button "Look for a new version" in the View menu.
+- **Check** in a desktop Chrome with simulated touches, 12 results, all passed: a tap on the name, a pawn of Black dragged down, a short pull, a pull and back up, sideways, the lower card, a second finger, a long pull, the game after it, a new version after one pull (2.1 s on this machine), and the app without a server. Not checked yet: a real iPhone or iPad.
 
 ## Ideas for later
 

@@ -7,10 +7,11 @@ import { Clock, clockText } from './clock.js';
 import * as memory from './store.js';
 import * as sound from './sound.js';
 import { makeSheet } from './sheets.js';
+import { makePull } from './pull.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 12:51:25 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 13:26:48 UTC';                    // date and time of the build, UTC
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
 const SEATS = [
   ['side', 'Side by side', 'The board stays as it is'],
@@ -26,6 +27,7 @@ const COLOUR = { w: 'White', b: 'Black' };
 const REPLAY_MS = 1300;                          // time for each move while a replay plays by itself
 const CLEARLY = 0.08;                            // in squares: how much nearer an own piece must be than the goal of a move
 const TOAST_MS = 2200, IMPORT_TOAST_MS = 5000;    // how long a message stays; the one after an import is longer to read
+const NEW_VERSION_MS = 15000;                    // the longest wait for a new version before the app loads again
 const LISTED = 100;                              // past games in the list; the player pages count all of them
 
 const $ = (id) => document.getElementById(id);
@@ -559,13 +561,26 @@ $('volume').onchange = () => { hear(); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 17, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 18, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // Offline use, see sw.js. Claude's viewer and a local file refuse it, and the page then works as before.
 // The line in the View menu tells the players before a flight whether the app is on the device.
 navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
   $('offline').hidden = false;
   navigator.storage?.persist?.().catch(() => {});       // ask the browser not to clear the games when it needs space
 }).catch(() => {});
+/** Loads the app again, and gets a new version first if there is one. Without this wait, it would show only at the second opening. */
+async function loadAgain() {
+  keep();
+  const newest = async () => {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await reg?.update();                            // fails without internet: then the copy on the device starts again
+    const next = reg?.installing ?? reg?.waiting;
+    if (next) await new Promise((done) => { const look = () => ['activated', 'redundant'].includes(next.state) && done(); next.addEventListener('statechange', look); look(); });
+  };
+  await Promise.race([newest().catch(() => {}), new Promise((done) => setTimeout(done, NEW_VERSION_MS))]);
+  location.reload();
+}
+makePull([$('player-w'), $('player-b')], $('pull'), loadAgain);
 // iOS counts the end of a touch as the player's permission for sound, not its start.
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, sound.wake, { capture: true, passive: true });
 $('silent-row').hidden = !sound.hasSilentMode();

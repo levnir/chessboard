@@ -19,7 +19,7 @@
 :root[data-theme=light] { color-scheme: light; }
 :root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
-html, body { height: 100%; overscroll-behavior: none; }   /* a pull down must not reload the page */
+html, body { height: 100%; overscroll-behavior: none; }   /* a pull down must not reload the page: Black's pieces move down. See src/pull.js */
 body { margin: 0; overflow: hidden; background: radial-gradient(circle at 42% 40%, var(--table-lit), var(--table) 72%) var(--table); color: var(--on-table);
   font: 500 17px/1.4 "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; }
@@ -49,7 +49,7 @@ body[data-seat=face][data-turn=b] #ask { transform: rotate(180deg); }   /* Black
 
 .player { grid-area: bottom; container-type: size; display: grid; border-radius: 14px; background: var(--card); padding: 10px 16px; transition: background .25s, color .25s;
   grid-template: "who time" auto "note time" auto "taken time" auto / minmax(0, 1fr) auto; align-content: center; column-gap: 12px; }
-.player.top { grid-area: top; }
+.player.top { grid-area: top; touch-action: none; }   /* a pull down on it loads the app again */
 body[data-seat=face] .player.top { transform: rotate(180deg); }   /* readable from the other side of the table */
 .player.turn { background: var(--turn); color: var(--turn-ink); }
 .player.turn.short { background: var(--low); color: var(--low-ink); }
@@ -180,4 +180,6 @@ body[data-seat=face][data-turn=b] #dlg-promo { transform: rotate(180deg); }
 /* Not the colour of the menus: a message often lies on one, and only its shadow would separate them. */
 #toast { position: fixed; inset: auto; border: 0; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 12px 20px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 18px; box-shadow: 0 8px 30px #0005; pointer-events: none; width: max-content; max-width: 86vw; text-align: center; z-index: 9; }
 #toast.flip { transform: rotate(180deg); }
+#pull { position: fixed; z-index: 3; top: 10px; left: 50%; translate: -50%; margin: 0; padding: 10px 18px; border-radius: 99px; background: var(--sheet); color: var(--ink); font-weight: 600; box-shadow: 0 6px 22px #0006; pointer-events: none; white-space: nowrap; }
+#pull[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

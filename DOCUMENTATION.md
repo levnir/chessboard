@@ -286,7 +286,8 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Set aside:** a flat pawn, white in the dark mode and black in the bright mode. It has more contrast, but it needs a script, and on an iPad it changes only at the next load.
 - **The files:** `assets/icon-32.png` for the tabs of a desktop, `assets/icon-192.png` for phones and tablets, where Chrome takes the largest one. Both have a transparent background. They come from the app's own picture of a piece (`thumbnails()` in `src/scene.js`, with `THUMB_PX` at 768 for this purpose), cut to the pawn and made smaller.
 - **Not included:** an icon for the Home Screen. Chrome for iOS could show it in the tab instead of this one (see version 20).
-- **Check:** all 13 checks passed, with the same results as version 20. The offline copy has 39 files. Not checked yet: the tab on the iPad.
+- **Check:** all 13 checks passed, with the same results as version 20. The offline copy has 39 files.
+- **Check on the user's iPad, passed:** Chrome shows the pawn in the tab in place of the globe, in the bright and in the dark mode.
 
 ## Ideas for later
 

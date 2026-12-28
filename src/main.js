@@ -9,7 +9,7 @@ import * as sound from './sound.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 05:27:51 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 05:57:54 UTC';                    // date and time of the build, UTC
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
 const SEATS = [
   ['face', 'Face to face', 'The device lies between them'],
@@ -499,7 +499,7 @@ function drawView() {
   chips($('sets'), 'set', Object.entries(SETS).map(([k, s]) => [k, s.label]), v.set, (x) => { v.set = x; view.setMaterials(x); pictures(); refresh(); });
   chips($('seats'), 'seat', SEATS, v.seat, (x) => { v.seat = x; refresh(); lean(); });
   $('volume').value = v.volume; $('volume-out').textContent = v.volume ? v.volume + '%' : 'Off';
-  for (const k of ['hints', 'awake']) { $(k).checked = v[k]; $(k).onchange = (e) => { v[k] = e.target.checked; marks(); keep(); if (!v.awake) lock?.release(); }; }
+  for (const k of ['hints', 'awake', 'evenSilent']) { $(k).checked = v[k]; $(k).onchange = (e) => { v[k] = e.target.checked; if (k === 'evenSilent') { sound.playInSilentMode(v[k]); sound.play('move'); } marks(); keep(); if (!v.awake) lock?.release(); }; }
 }
 $('tilt').oninput = (e) => { store.view.tilt = +e.target.value; $('tilt-out').textContent = store.view.tilt + '°'; lean(false); keep(); };
 $('volume').oninput = (e) => { store.view.volume = +e.target.value; $('volume-out').textContent = store.view.volume ? store.view.volume + '%' : 'Off'; sound.setVolume(store.view.volume / 100); };
@@ -507,14 +507,16 @@ $('volume').onchange = () => { sound.wake(); sound.play('move'); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 3, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
-addEventListener('pointerdown', sound.wake);
+$('version').textContent = `Version 4, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+// iOS counts the end of a touch as the player's permission for sound, not its start.
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, sound.wake, { capture: true, passive: true });
+$('silent-row').hidden = !sound.hasSilentMode();
 
 function pictures() { thumbs = view.thumbnails(); }
 
 // ---------------------------------------------------------------- start
 
-sound.setVolume(store.view.volume / 100);
+sound.setVolume(store.view.volume / 100); sound.playInSilentMode(store.view.evenSilent);
 if (!SETS[store.view.set]) store.view.set = 'wood';
 // The light on the board follows the theme too. Claude's viewer sets data-theme on the page; on an
 // ordinary web address only the setting of the device counts.

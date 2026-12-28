@@ -28,9 +28,9 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Pieces:** the pawn and the bishop had heads of nearly the same width (0.176 and 0.178 square), and so did the king and the queen (0.222 and 0.232). Now: pawn 0.142, bishop 0.19 with a cut and a tip in the opposite colour (the tip is gone in version 3), king 0.205 with a cross twice as large, queen 0.27 with eight points, rook 0.29 with a dark hollow. The knight's head is longer and turned 10 degrees from the exact profile (before: 24).
 - **Set aside:** pieces that lean toward the player at each camera angle. The user finds it unrealistic.
 - **Glare at 90 degrees:** a lamp straight above the board was reflected by the lacquer. Measured brightness of a dark square from 68 to 90 degrees (scale 0-255): version 1 82 -> 122, version 2 84 -> 93.
-- **Wood:** year rings 0.09 instead of 0.62. **Marble:** green and red sets replace the black and white set.
+- **Wood:** year rings 0.09 instead of 0.62. **Marble:** green and red sets replace the black and white set (version 4 replaces the red one).
 - **Dark theme:** the light on the board also gets dimmer.
-- **Sounds:** a move takes 40 ms instead of 110 ms, with a volume control (default 40%).
+- **Sounds:** a move takes 40 ms instead of 110 ms, with a volume control (default 40%). This was too quiet: see version 4.
 - **New:** a page of results for each player, replay of past games, a backup file.
 - **Set aside:** an "Add name" button. The New menu and a tap on a name are enough.
 - **Set aside:** a Home Screen icon as a requirement. The user opens the app from a bookmark in Chrome. The app must thus work offline in a browser tab.
@@ -39,6 +39,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 - 2026-12-28, version 2, desktop Chrome in the cloud (software graphics), at phone and tablet sizes: moves, drag, checkmate, undo, promotion, time out, reload, replay, player pages, backup (save, delete, load, load twice, wrong file). All passed.
 - 2026-12-28, version 3, the same checks. Also: taps on the foot, middle and head of each movable piece at 55, 68 and 90 degrees (216 of 216 right), each legal move of two positions by two taps (65 of 65), and the layout at eight screen sizes. All passed.
+- 2026-12-28, version 4: the same checks. Also: the first move of a visit starts a sound, by tap and by drag. All passed.
 - Not checked: a real phone or tablet, speed, sounds, offline use, the download inside Claude.
 
 ## 2026-12-28: version 3, after the user's feedback
@@ -51,6 +52,14 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Board:** the light squares are darker. White pawn against light square: version 2 171 / 183, version 3 181 / 165.
 - **Touch:** with the larger pieces, a tap on the e2 pawn selected the king in front of it. The page now takes the piece whose line from foot to top is nearest to the finger. If the finger is clearly on an own piece, the page selects it and does not move.
 - **Phone in landscape:** the buttons show no words below a height of 420 px. Before, the board and White's clock were cut off.
+
+## 2026-12-28: version 4, after the user's feedback
+
+- **Rook:** the top is narrower: radius 0.248 instead of 0.29 (before the enlargement of 1.14). The cuts are a little wider, because they identify the rook.
+- **Sound:** the user heard nothing. The cause was in the app. Loudness as the ear hears it, one move at the default volume: version 1 42.4 dB, version 3 13.4 dB, version 4 36.7 dB (relative numbers). Also, only 5% of the energy of version 3 lay above 350 Hz, and a phone speaker gives little below that. Version 4: 98%, 60 ms, default volume 60%.
+- **First sound:** iOS takes the end of a touch as permission for sound, not its start. The page listened only to the start. It now listens to both, and the first move waits until the sound is ready.
+- **Silent mode:** iOS mutes the sounds of a page in silent mode. The View menu has a switch "Sounds in silent mode too", off by default, because a phone in silent mode should be silent. It appears only where the browser has this function (`navigator.audioSession`).
+- **Red marble is gone.** Two sets with a calmer colour replace it, for the user to compare: blue marble and black marble with gold veins. The veins on all marble pieces are weaker (0.4), so the pieces look more solid.
 
 ## Ideas for later
 

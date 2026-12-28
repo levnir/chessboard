@@ -30,13 +30,22 @@ export const SETS = {
     frame: ['#123f31', '#6fa389'], line: '#e7dbc3', letters: '#efe4cd',
     gloss: 0.8, rough: 0.28,
   },
-  red: {
-    label: 'Red marble',
+  blue: {
+    label: 'Blue marble',
     kind: 1,
-    white: ['#f3e9db', '#c4a58c'], black: ['#7a2531', '#d69a94'],
-    cut: { w: '#5f463c', b: '#e0aaa4' },
-    light: ['#bdab98', '#987d68'], dark: ['#a97a71', '#d6b3a8'],
-    frame: ['#4b1218', '#b87a70'], line: '#ead9c6', letters: '#f1e4d4',
+    white: ['#f2ebdf', '#c2b094'], black: ['#25436b', '#86a5cc'],
+    cut: { w: '#4f4a44', b: '#aec4e0' },
+    light: ['#aba08c', '#857962'], dark: ['#7288a3', '#adbdd0'],
+    frame: ['#16294a', '#6f8bb2'], line: '#e6dccb', letters: '#ece4d6',
+    gloss: 0.8, rough: 0.28,
+  },
+  black: {
+    label: 'Black marble',
+    kind: 1,
+    white: ['#f3ebdc', '#c6ad82'], black: ['#3b3d40', '#c2a468'],
+    cut: { w: '#5b4b35', b: '#c9ae78' },
+    light: ['#ab9d81', '#85734f'], dark: ['#8b7058', '#bda58a'],
+    frame: ['#2b2d30', '#a98f58'], line: '#d9c08a', letters: '#ecdcb6',
     gloss: 0.8, rough: 0.28,
   },
 };
@@ -47,11 +56,13 @@ const WOOD_RINGS = 0.09;
 
 // The strength of the colour inside a carved gap.
 const CUT_STRENGTH = 0.9;
+const PIECE_VEINS = 0.4;
 // Dark wood returns little light, so its form shows mostly in what it reflects. This lifts it.
 const DARK_SHINE = 1.7;
 
 const NOISE = /* glsl */`
   #define CUT_STRENGTH ${CUT_STRENGTH.toFixed(3)}
+  #define PIECE_VEINS ${PIECE_VEINS.toFixed(3)}
   #define WOOD_RINGS ${WOOD_RINGS.toFixed(3)}
   uniform vec3 uA, uB, uC, uD, uShift; uniform float uKind, uMode;
   varying vec3 vSolid; varying vec2 vShade;
@@ -70,12 +81,13 @@ const NOISE = /* glsl */`
     float fibre = vnoise(vec3(p.x * 60., p.y * 3.2, p.z * 60.)), pore = smoothstep(.72, .95, vnoise(vec3(p.x * 95., p.y * 7., p.z * 95.)));
     return clamp(ring * WOOD_RINGS + fibre * .20 + pore * .10 - .02, 0., 1.);
   }
-  float marble(vec3 p) {
+  // veins: 1 on the board, less on the pieces. Strong veins break up the form of a small piece.
+  float marble(vec3 p, float veins) {
     float w = fbm(p * 1.7) * 3.4, v = abs(sin(dot(p, vec3(1.5, 1.1, 1.9)) * 1.5 + w * 2.1));
     float thin = pow(1. - v, 12.), cloud = smoothstep(.35, .8, fbm(p * 1.1 + 20.));
-    return clamp(thin * .85 + cloud * .20, 0., 1.);
+    return clamp((thin * .85 + cloud * .20) * veins, 0., 1.);
   }
-  vec3 solid(vec3 p, vec3 a, vec3 b) { return mix(a, b, uKind < .5 ? wood(p) : marble(p)); }
+  vec3 solid(vec3 p, vec3 a, vec3 b) { return mix(a, b, uKind < .5 ? wood(p) : marble(p, uMode < .5 ? PIECE_VEINS : 1.)); }
 `;
 
 // uMode 0: a piece. 1: the 64 squares. 2: the frame.

@@ -36,13 +36,13 @@ const foot = (R) => `L ${R - 0.015} 0 Q ${R} 0 ${R} .018 L ${R} .06 Q ${R} .085 
 
 // From above a player sees little more than the heads. So each head has its own width and its
 // own outline: pawn 0.142 (a plain ball), bishop 0.19 (pointed and cut), king 0.205 (a cross),
-// queen 0.27 (a wide crown), rook 0.29 (a hollow tower). In version 1 the pawn and the bishop
+// queen 0.27 (a wide crown), rook 0.248 (a hollow tower with deep cuts; 0.29 looked too heavy). In version 1 the pawn and the bishop
 // had nearly the same width, and so did the king and the queen.
 const PROFILE = {
   p: `${foot(DRAWN_FOOT.p)} Q .108 .235 .083 .34 Q .075 .40 .073 .43 L .136 .441 Q .149 .454 .136 .467 L .086 .478
       Q .10 .49 .108 .502 Q .142 .535 .142 .60 Q .142 .665 .096 .708 Q .054 .744 0 .744`,
-  r: `${foot(DRAWN_FOOT.r)} Q .205 .25 .194 .37 Q .188 .47 .194 .53 L .258 .545 Q .274 .56 .258 .575 L .232 .585
-      Q .238 .62 .275 .65 L .29 .666 L .29 .782 L .20 .782 L .20 .70 L 0 .70`,
+  r: `${foot(DRAWN_FOOT.r)} Q .20 .25 .182 .37 Q .172 .47 .176 .53 L .226 .545 Q .241 .56 .226 .575 L .200 .585
+      Q .205 .62 .234 .65 L .248 .666 L .248 .782 L .172 .782 L .172 .70 L 0 .70`,
   b: `${foot(DRAWN_FOOT.b)} Q .143 .27 .110 .46 Q .096 .60 .092 .68 L .184 .694 Q .20 .71 .184 .726 L .126 .738
       Q .150 .75 .150 .765 Q .150 .78 .123 .787 L .086 .80 L 0 .80`,
   q: `${foot(DRAWN_FOOT.q)} Q .175 .29 .130 .54 Q .110 .72 .106 .84 L .196 .856 Q .214 .874 .196 .892 L .134 .904
@@ -327,10 +327,10 @@ function cross() {
 
 /** The rook's battlements: a ring that deep gaps cut into blocks. */
 function battlements() {
-  const parts = [], count = 6, gap = 0.42;
+  const parts = [], count = 6, gap = 0.47;
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + gap / 2, b = ((i + 1) / count) * Math.PI * 2 - gap / 2, s = new THREE.Shape();
-    s.absarc(0, 0, 0.284, a, b, false); s.absarc(0, 0, 0.206, b, a, true); s.closePath();
+    s.absarc(0, 0, 0.242, a, b, false); s.absarc(0, 0, 0.178, b, a, true); s.closePath();
     const g = new THREE.ExtrudeGeometry(s, { depth: 0.142, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 10 });
     g.rotateX(-Math.PI / 2); g.translate(0, 0.782, 0);
     parts.push(g);
@@ -338,7 +338,7 @@ function battlements() {
   return parts;
 }
 // The floor and the wall inside the tower are dark, as in a deep hole.
-const hollow = (r, y) => (r <= 0.2001 && y > 0.68 && y < 0.79 ? 0.45 : 1);
+const hollow = (r, y) => (r <= 0.1721 && y > 0.68 && y < 0.79 ? 0.45 : 1);
 
 // The dome behind the king's cross and the dish inside the queen's crown are a little darker, so
 // that the cross, the points and the ball stand out from above.

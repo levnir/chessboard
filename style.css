@@ -177,6 +177,7 @@ body[data-seat=face][data-turn=b] #dlg-promo { transform: rotate(180deg); }
 #dlg-end { text-align: center; width: min(430px, calc(100vw - 32px)); } #dlg-end h2 { font-size: 36px; } #dlg-end p { margin: -8px 0 0; font-size: 19px; } #dlg-end p:empty { display: none; }
 
 /* A popover, because an open sheet lies above everything else on the page. */
-#toast { position: fixed; inset: auto; border: 0; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 12px 20px; border-radius: 12px; background: var(--sheet); color: var(--ink); font-size: 18px; box-shadow: 0 8px 30px #0005; pointer-events: none; width: max-content; max-width: 86vw; text-align: center; z-index: 9; }
+/* Not the colour of the menus: a message often lies on one, and only its shadow would separate them. */
+#toast { position: fixed; inset: auto; border: 0; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 12px 20px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 18px; box-shadow: 0 8px 30px #0005; pointer-events: none; width: max-content; max-width: 86vw; text-align: center; z-index: 9; }
 #toast.flip { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

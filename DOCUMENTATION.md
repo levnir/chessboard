@@ -209,7 +209,15 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **New messages after an import,** for example "Nothing to import: the 2 games in this file are already in the history". They stay for 5 seconds. Other messages stay for 2.2 seconds, as before.
 - **"Export games" is always visible,** but grey while the history is empty. Before, it was hidden, and the user looked for it in vain. "Delete the past games" stays hidden in that case.
 - **The file is the same as before:** its name, its format and its content. Older files still work.
-- **Check** in a desktop Chrome with real presses on the buttons, at phone size: export, and an import of seven files (nothing new with one and with two games, some new, all new, one game not readable, no games, not a backup). All messages and the number of games were right. Not checked yet: version 16 on a real device.
+- **Check** in a desktop Chrome with real presses on the buttons, at phone size: export, and an import of seven files (nothing new with one and with two games, some new, all new, one game not readable, no games, not a backup). All messages and the number of games were right. Not checked yet: version 16 on a real device (it works on the iPad, see version 17).
+
+## 2026-12-28: version 17, green messages
+
+- **Check on the user's iPad** (version 16): the import shows the new message. But the message was hard to see, because it had the same colour as the menu below it, in both themes.
+- **Messages are now green** (`--accent` with `--accent-ink`), chosen by the user from a picture. Contrast to the menu: 6.2 in the light theme and 7.4 in the dark theme. Contrast of the text: 6.2 and 8.9.
+- **Set aside:** a dark message in the light theme and a light one in the dark theme (contrast 15 and 12).
+- **Known side effect:** the Start button has the same green. If a player closes the menu while the message still shows, the message lies partly on that button, and only its shadow separates them.
+- **Check** in a desktop Chrome: the message is the same as in the chosen picture, pixel by pixel, in both themes.
 
 ## Ideas for later
 

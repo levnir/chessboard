@@ -227,7 +227,8 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **It gets a new version at once:** before the reload, the app asks for a new version and waits until it is stored, for 15 seconds at most. Before, a new version showed only at the second opening. Without internet, the copy on the device starts again.
 - **Not the browser's own pull:** it acts on the whole page, so the board would not be safe. It is also not known whether it would work in Chrome on the iPhone.
 - **Set aside by the user:** a button "Look for a new version" in the View menu.
-- **Check** in a desktop Chrome with simulated touches, 12 results, all passed: a tap on the name, a pawn of Black dragged down, a short pull, a pull and back up, sideways, the lower card, a second finger, a long pull, the game after it, a new version after one pull (2.1 s on this machine), and the app without a server. Not checked yet: a real iPhone or iPad.
+- **Check** in a desktop Chrome with simulated touches, 12 results, all passed: a tap on the name, a pawn of Black dragged down, a short pull, a pull and back up, sideways, the lower card, a second finger, a long pull, the game after it, a new version after one pull (2.1 s on this machine), and the app without a server.
+- **Check on the user's iPhone:** the pull works nicely. He noticed that it is not the browser's own pull, and he is content with it.
 
 ## Ideas for later
 

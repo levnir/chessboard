@@ -3,8 +3,8 @@
 const TICK_MS = 100;
 
 export class Clock {
-  /** onTick() runs about 10 times a second while a side runs. onFlag(side) runs once at zero. */
-  constructor(onTick, onFlag) { Object.assign(this, { onTick, onFlag, left: { w: 0, b: 0 }, inc: 0, side: null, since: 0, timer: 0 }); }
+  /** onTick() runs about 10 times a second while a side runs. onFlag(side) runs once at zero. onStop() runs each time a side stops. */
+  constructor(onTick, onFlag, onStop) { Object.assign(this, { onTick, onFlag, onStop, left: { w: 0, b: 0 }, inc: 0, side: null, since: 0, timer: 0 }); }
 
   set(left, inc) { this.stop(); this.left = { ...left }; this.inc = inc; }
 
@@ -20,7 +20,7 @@ export class Clock {
       if (this.read(this.side) <= 0) { const s = this.side; this.stop(); this.onFlag(s); } else this.onTick();
     }, TICK_MS);
   }
-  stop() { if (this.side) this.left[this.side] = this.read(this.side); this.side = null; clearInterval(this.timer); }
+  stop() { if (this.side) { this.left[this.side] = this.read(this.side); this.onStop(); } this.side = null; clearInterval(this.timer); }
 
   /** The running side finished its move: add the increment and start the other side. */
   press() { const s = this.side; this.stop(); this.left[s] += this.inc; this.start(s === 'w' ? 'b' : 'w'); }

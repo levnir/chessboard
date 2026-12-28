@@ -3,7 +3,7 @@
 // A browser allows this only for a real https address (or localhost), not for a file and not for a
 // page inside another page.
 
-const VERSION = '2026-12-28 09:54:33 UTC';      // the same text as in src/main.js: a new text makes the browser fetch all files again
+const VERSION = '2026-12-28 10:16:17 UTC';      // the same text as in src/main.js: a new text makes the browser fetch all files again
 // The scope is the folder of the app. All pages of one GitHub account share one store, so the name needs it.
 const PREFIX = `chessboard ${self.registration.scope} `, STORE = PREFIX + VERSION;
 
@@ -13,6 +13,7 @@ const FILES = [
   'vendor/three.module.js', 'vendor/three.core.js', 'vendor/chess.js',
   'assets/barlow-semi-condensed-latin-500-normal.woff2', 'assets/barlow-semi-condensed-latin-600-normal.woff2',
   ...['light', 'plank', 'tap'].flatMap((name) => [0, 1, 2, 3, 4].map((i) => `assets/sounds/${name}-${i}.mp3`)),
+  ...['tick', 'tock', 'bell', 'notes'].map((name) => `assets/sounds/${name}.mp3`),
 ];
 
 // All files or none: if one fails, the browser keeps the old version and tries again at the next visit.

@@ -10,14 +10,15 @@ import { makeSheet } from './sheets.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 09:54:33 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 10:16:17 UTC';                    // date and time of the build, UTC
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
 const SEATS = [
   ['side', 'Side by side', 'The board stays as it is'],
   ['face', 'Face to face', 'The device lies between them'],
   ['pass', 'Pass the device', 'The board turns to the player to move'],
 ];
-const SHORT_MS = 20000, BEEP_MS = 10000;          // red clock, and one beep
+const SHORT_MS = 20000, TICK_FROM_S = 10;         // a red clock, and then a tick for each second
+const ORDER_MS = 250;                             // how early to order a tick, see tickIn() in sound.js
 const SAVE_EVERY_MS = 3000;                       // while a clock runs, so that a crash costs little time
 const END_DELAY_MS = 900;                         // let the last move land before the result covers it
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
@@ -44,8 +45,8 @@ const clock = new Clock(onTick, (s) => {
   // By the rules, no win on time against a player who has only the king left.
   const alone = chess.board().flat().filter((p) => p && p.color === other(s)).length === 1;
   sound.play('flag');
-  alone ? finish('1/2-1/2', `${called(s)} has no time left, but ${called(other(s))} has only the king`) : finish(s === 'w' ? '0-1' : '1-0', `${called(s)} has no time left`);
-});
+  alone ? finish('1/2-1/2', `${called(s)} has no time left, but ${called(other(s))} has only the king`, true) : finish(s === 'w' ? '0-1' : '1-0', `${called(s)} has no time left`, true);
+}, () => { ticked = 0; sound.noTick(); });
 const game = () => store.game;
 const timed = () => game().time.base > 0;
 const name = (s) => store.names[s].trim() || COLOUR[s];
@@ -86,7 +87,7 @@ function commit(from, to, promotion) {
     else finish('1/2-1/2', chess.isStalemate() ? 'Stalemate' : chess.isInsufficientMaterial() ? 'Not enough pieces to checkmate' : chess.isThreefoldRepetition() ? 'The same position three times' : '50 moves without a capture or a pawn move');
   } else if (timed()) {
     clock.press();
-    beeped = false; stayAwake();
+    stayAwake();
   }
   refresh();
   if (!g.over) setTimeout(lean, 160);
@@ -102,14 +103,15 @@ function undo() {
   selected = null; show({}); marks(); refresh(); setTimeout(lean, 160);
 }
 
-function finish(result, reason) {
+/** `heard`: the bell of the clock has told the players already, so the end needs no second signal. */
+function finish(result, reason, heard = false) {
   const g = game();
   clock.stop(); g.over = { result, reason }; g.paused = false;
   store.games.unshift({ w: name('w'), b: name('b'), result, reason, time: g.time, moves: Math.ceil(g.moves.length / 2), at: Date.now(), pgn: pgn() });
   selected = null; marks(); refresh();
   setTimeout(() => {
     if (game() !== g || !g.over) return;
-    sound.play('end');
+    if (!heard) sound.play('end');
     $('h-end').textContent = result === '1/2-1/2' ? 'Draw' : `${called(result === '1-0' ? 'w' : 'b')} wins`;
     $('end-why').textContent = reason;
     $('end-tally').textContent = tallyText();
@@ -168,7 +170,7 @@ const tallyText = () => { const t = tally(); return t ? `${called('w')} ${half(t
 
 // ---------------------------------------------------------------- the board
 
-let selected = null, beeped = false;
+let selected = null;
 const view = createView($('board'), $('slot'), { pick, drop: (from, to) => attempt(from, to) });
 
 /** `near`: the squares under the finger, the nearest first (see hit() in scene.js). */
@@ -233,10 +235,13 @@ function lean(animate = true) {
 // ---------------------------------------------------------------- the page around the board
 
 let thumbs = {};
+let ticked = 0;                                  // the second whose tick is ordered already
 function onTick() {
   const s = clock.side, ms = clock.read(s);
   drawTime(s, ms);
-  if (ms < BEEP_MS && !beeped) { beeped = true; sound.play('low'); }
+  // A tick when 10, 9, ... 1 seconds are left. It ends when the player moves, and the bell follows at zero.
+  const next = Math.floor(ms / 1000), wait = ms - next * 1000;
+  if (next >= 1 && next <= TICK_FROM_S && next !== ticked && wait < ORDER_MS) { ticked = next; sound.tickIn(wait, next); }
 }
 const shown = {};
 function drawTime(s, ms) {
@@ -542,7 +547,7 @@ $('volume').onchange = () => { hear(); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 11, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 12, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // Offline use, see sw.js. Claude's viewer and a local file refuse it, and the page then works as before.
 // The line in the View menu tells the players before a flight whether the app is on the device.
 navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {

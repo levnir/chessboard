@@ -26,6 +26,10 @@ export const VOICES = {
 /** Each single sound gets a gain that brings it to this loudness. Without that, two recordings of one set differ by up to 7 dB. */
 const EVEN = 1.9;                                                 // more would distort the sharpest recording at full volume
 const SPEAKER_HZ = 450;                                           // the speaker of a phone gives little below this pitch
+/** The signals of the clock and of the end. Wood is the sound of the pieces only, so these are other things: a
+    real clock, a deep bell, and two low notes. The number is the gain of each recording: on a phone speaker,
+    the ticks are then 5 dB weaker than a move, the bell 4 dB and the notes 2 dB stronger. */
+const SIGNALS = { tick: 0.143, tock: 0.167, bell: 0.266, notes: 0.191 };
 const LATE_MS = 300;                                              // a sound that would come later than this stays silent
 const COLD_START_S = 0.12;                                        // the first sound of a visit waits until the output runs
 const LEVEL = 0.62;                                               // highest value of a sound at full volume
@@ -33,7 +37,7 @@ const LEVEL = 0.62;                                               // highest val
 const RATE = 44100;
 
 let ctx = null, out = null, volume = 1;
-const waves = { board: [], wood: [] }, touches = { board: [], wood: [] }, lastUsed = {}, recorded = {};
+const waves = { board: [], wood: [] }, touches = { board: [], wood: [] }, lastUsed = {}, recorded = {}, signals = {};
 let voice = 'model';
 
 /** 0 (silent) to 1. */
@@ -140,16 +144,23 @@ function prepare() {
 
 // ---------------------------------------------------------------- recordings
 
+let decoder = null;
+function recording(file) {
+  // An offline context can decode before the player touches the page.
+  decoder ??= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, RATE);
+  return fetch(new URL(`../assets/sounds/${file}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => decoder.decodeAudioData(b));
+}
+// The signals are small (22 kB), and a short game can need them soon. If one does not load, it stays
+// silent: the red clock and the result on the screen say the same.
+try { for (const k in SIGNALS) recording(k).then((b) => (signals[k] = b), () => {}); } catch { /* silent */ }
+
 /** Load the recordings of a voice. This needs no touch by the player, unlike the sound itself. */
 function fetchVoice(name) {
   const v = VOICES[name];
   if (!v?.files || recorded[name]) return;
   recorded[name] = [];
-  // An offline context can decode before the player touches the page.
-  const decoder = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, RATE);
   for (let i = 0; i < v.files; i++)
-    fetch(new URL(`../assets/sounds/${name}-${i}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .then((b) => decoder.decodeAudioData(b)).then((buffer) => {
+    recording(`${name}-${i}`).then((buffer) => {
         // An MP3 file begins with some silence, and not each browser removes it. A sound that comes
         // 30 ms after the piece feels wrong, so find the place where the sound really starts.
         const d = buffer.getChannelData(0); let top = 0, from = 0;
@@ -186,8 +197,23 @@ export function play(name) {
   const t = Math.max(ctx.currentTime + 0.01, COLD_START_S);
   if (name === 'move') touch('board', t);
   if (name === 'capture') { touch('wood', t, 0.55); touch('board', t + 0.085, 1); }
-  // Knuckles on a table: two for little time, three for no time, a slow pair at the end.
-  if (name === 'low') [0, 0.15].forEach((d) => touch('board', t + d, 0.9, 1.35));
-  if (name === 'flag') [0, 0.16, 0.32].forEach((d) => touch('board', t + d, 1, 1.2));
-  if (name === 'end') [0, 0.24].forEach((d, i) => touch('board', t + d, 1, i ? 0.8 : 0.95));
+  if (name === 'flag') signal('bell', t);
+  if (name === 'end') signal('notes', t);
 }
+function signal(name, at) {
+  if (!signals[name]) return null;
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = signals[name]; g.gain.value = SIGNALS[name];
+  s.connect(g).connect(out); s.start(at);
+  return s;
+}
+// The ear notices a tick that is 50 ms wrong, and the timer of a page is not that exact. So the page
+// orders each tick a little earlier, and the audio hardware plays it at the right time.
+let ordered = null;
+export function tickIn(ms, second) {
+  if (!volume || ctx?.state !== 'running') return;
+  const at = ctx.currentTime + ms / 1000, s = signal(second % 2 ? 'tock' : 'tick', at);
+  ordered = s && { s, at };
+}
+/** The clock stopped: take back a tick that was ordered but did not sound yet. */
+export function noTick() { if (ordered && ctx.currentTime < ordered.at) ordered.s.stop(); ordered = null; }

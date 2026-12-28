@@ -126,6 +126,21 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **The murmur is gone, without a replacement.** Its reason was only an assumption. The measured cause of the weak first sound, the unequal recordings, stays repaired. Version 11 gives the speaker exactly 0 between the moves.
 - **If a first sound after a pause is weak again:** measure on the device first. Do not add a hidden signal again.
 
+## 2026-12-28: version 12, other sounds for other events
+
+- **Check of version 11:** the user finds the sounds of the moves fine now.
+- **Wood means only one thing: a piece touches the board.** Before, the app used the same wood sound also for little time (two knocks), for the end of the time (three) and for the end of the game (two). The user wants other sounds there.
+- **His choice,** from a listening page with three candidates for each event (`sound-choice-1`):
+  - Less than 10 seconds: a real clock, one tick for each second (set aside: a small bell, two taps on a glass).
+  - Time is over: a deep bell (set aside: a ringing bell, electronic beeps).
+  - Checkmate, draw, resignation: two low notes (set aside: a calm bell, chimes).
+- **The ticks** come when 10, 9, ... 1 seconds are left, and stop when the player moves or the clock pauses. Before, the warning came again at each turn. The page orders each tick up to 250 ms early, and the audio hardware plays it on time. Measured: 0.998 to 1.001 s between two ticks. An ordered tick is taken back if the clock stops before it sounds.
+- **One signal at the end of the time:** the bell only. Before, the sound for the end of the game followed 0.9 s later.
+- **A check has no sound,** as on a real board.
+- **Loudness beside a move** (computed for a phone speaker): ticks -5 dB, notes +2 dB, bell +4 dB.
+- **License:** all three recordings are CC0. Their pages on OpenGameArt were read, see `assets/sounds/LICENSE.txt`.
+- **Checks** in a desktop Chrome: 9 of the signals, 34 of the ways into a game, replay, backup, offline use (35 files), and silence between the moves. All passed.
+
 ## Ideas for later
 
 - A different time for each player, names of openings, a small tournament for three or more players.

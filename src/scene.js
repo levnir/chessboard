@@ -187,7 +187,7 @@ export function createView(canvas, slot, on) {
   // tilt: angle above the board in degrees. 90 = from above. More than 90 goes over the top to
   // Black's side, and the squares keep their place on the screen: only the pieces lean the
   // other way. yaw turns the whole board.
-  const view = { tilt: 68, yaw: 0 };
+  const view = { tilt: 60, yaw: 0 };
   let size = { w: 1, h: 1, slot: { x: 0, y: 0, w: 1, h: 1 } };
   const fitPoints = [];
   function setForm(f) {

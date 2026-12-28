@@ -10,7 +10,7 @@ import { makeSheet } from './sheets.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 07:33:48 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 08:13:13 UTC';                    // date and time of the build, UTC
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
 const SEATS = [
   ['side', 'Side by side', 'The board stays as it is'],
@@ -515,7 +515,13 @@ $('volume').onchange = () => { hear(); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 8, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 9, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+// Offline use, see sw.js. Claude's viewer and a local file refuse it, and the page then works as before.
+// The line in the View menu tells the players before a flight whether the app is on the device.
+navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+  $('offline').hidden = false;
+  navigator.storage?.persist?.().catch(() => {});       // ask the browser not to clear the games when it needs space
+}).catch(() => {});
 // iOS counts the end of a touch as the player's permission for sound, not its start.
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, sound.wake, { capture: true, passive: true });
 $('silent-row').hidden = !sound.hasSilentMode();

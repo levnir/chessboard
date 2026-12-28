@@ -19,7 +19,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 ## 2026-12-27: version 1
 
-- The camera angle is a setting (40-90 degrees, default 68).
+- The camera angle is a setting (40-90 degrees, default 68; since version 9: 60).
 - "Face to face" is the default seat mode (since version 8: "Side by side"): the camera goes over the top to the side of the player to move, and the squares keep their place on the screen.
 - White's first move is free and starts Black's clock. After a reload, a game with a clock is paused.
 
@@ -96,7 +96,18 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Seats:** "Side by side" is the default and comes first, then "Face to face" and "Pass the device".
 - **Sounds:** the four stay.
 
+## 2026-12-28: version 9, after the user's feedback
+
+- **The first sound after the menu seemed weaker.** Measured in version 8, as a phone speaker gives it to the ear: the app does not send a weaker first sound (first move after the menu 51.7 dB on average, later moves 49.8 dB, five visits). Two other causes:
+  - Measured: single sounds of one set differed by 3 to 7 dB, plus 1.4 dB of chance. Now each sound gets its own gain when it loads (`evenGain` in `src/sound.js`). The difference is at most 0.8 dB, and moves in the app lie between 49.7 and 50.3 dB.
+  - Not measured, an assumption: the speaker of an iPhone rests when it gets no signal, and fades in the first sound after a pause. While the user looks at the menu, there is such a pause. Now each touch starts a very faint murmur for 3 seconds (`MURMUR`), so that the speaker is awake when the piece lands. Only the user can check this on the iPhone.
+- **Defaults:** volume 100% (before: 75%), camera angle 60 degrees (before: 68). At 100%, the highest value of a single sound is 0.95, so nothing distorts.
+- **Boards:** wood, graphite and tournament are final. The user wants no more.
+- **Offline use:** `sw.js` keeps all 31 files on the device after the first visit. Checked in a desktop Chrome with the server stopped: a new tab opens the app, with the game, the font and the sounds. A new version shows at the second opening after its release. The View menu says "Saved on this device" when the copy is complete. This works only at a real https address, so not inside Claude and not for a local file.
+- **Set aside: a downloaded HTML file.** iOS does not run scripts in the Files app. An iOS shortcut can open the text of a page as a `data:` address in Safari, but such a page has no memory for games and names. On Android, Chrome opens a downloaded file, but the address belongs to the file and not to a site, so the memory is not sure either.
+- **A limit of iOS to remember:** Safari deletes what a site stored after seven days of browser use without a visit to that site. This includes the offline copy and the games. A web app on the Home Screen is exempt. Whether Chrome on iOS does the same must be tested or assumed. The backup protects the games.
+
 ## Ideas for later
 
 - A different time for each player, names of openings, a small tournament for three or more players.
-- Offline use through a service worker (with the GitHub version). Chrome on iOS must be tested.
+- Publish on GitHub Pages, then test offline use in Chrome on the iPhone, the iPad and Android.

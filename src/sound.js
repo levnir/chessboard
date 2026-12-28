@@ -17,18 +17,25 @@ const LENGTH_S = 0.26;
 const BOARD = { low: 270, high: 5600, modes: 52, loss: 0.034 };   // Hz; `loss` = how fast wood swallows a vibration
 const PIECE = { low: 1300, high: 5200, modes: 9, loss: 0.022 };   // the small body of the piece itself
 const PRESS_MS = [0.34, 0.52];                                    // short = hard click, long = dull thud
-/** `gain` makes them about equally loud to the ear. */
 export const VOICES = {
-  model: { label: 'Computed', gain: 0.65 },
-  light: { label: 'Light wood', files: 5, gain: 1 },
-  plank: { label: 'Plank', files: 5, gain: 1.1 },
-  tap: { label: 'Tap', files: 5, gain: 0.78 },
+  model: { label: 'Computed' },
+  light: { label: 'Light wood', files: 5 },
+  plank: { label: 'Plank', files: 5 },
+  tap: { label: 'Tap', files: 5 },
 };
+/** Each single sound gets a gain that brings it to this loudness. Without that, two recordings of one set differ by up to 7 dB. */
+const EVEN = 1.9;                                                 // more would distort the sharpest recording at full volume
+const SPEAKER_HZ = 450;                                           // the speaker of a phone gives little below this pitch
+// The speaker of a phone seems to rest when it gets no signal, and to need a moment to come back, so
+// that the first sound after a pause is weak. So each touch starts a very faint murmur, about 66 dB
+// below full level. Nobody hears it, but the speaker is then awake when the piece lands.
+const MURMUR = { seconds: 3, level: 0.0005 };
+const COLD_START_S = 0.12;                                        // the first sound of a visit waits until the output runs
 const LEVEL = 0.62;                                               // highest value of a sound at full volume
 
 const RATE = 44100;
 
-let ctx = null, out = null, volume = 0.75;
+let ctx = null, out = null, volume = 1, murmur = null, murmurEnds = 0;
 const waves = { board: [], wood: [] }, touches = { board: [], wood: [] }, lastUsed = {}, recorded = {};
 let voice = 'model';
 
@@ -47,10 +54,33 @@ export function wake() {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       out = ctx.createGain(); out.connect(ctx.destination); setVolume(volume);
       while (prepare());                        // normally all of them are ready by now
-      for (const kind in waves) touches[kind] = waves[kind].map((y) => { const b = ctx.createBuffer(1, y.length, RATE); b.getChannelData(0).set(y); return b; });
+      for (const kind in waves) touches[kind] = waves[kind].map((y) => { const b = ctx.createBuffer(1, y.length, RATE); b.getChannelData(0).set(y); return { buffer: b, offset: 0, even: evenGain(y, RATE) }; });
     }
+    keepAwake();
     return ctx.state === 'running' ? null : ctx.resume();
   } catch { return null; }
+}
+
+function keepAwake() {
+  if (!volume || ctx.currentTime < murmurEnds - MURMUR.seconds / 2) return;      // off, or fresh enough
+  if (!murmur) {
+    murmur = ctx.createBuffer(1, MURMUR.seconds * RATE, RATE);
+    const d = murmur.getChannelData(0), fade = 0.02 * RATE; let low = 0;
+    // Noise without its high part. The factor 6 gives back what the filter takes away.
+    for (let i = 0; i < d.length; i++) { low += 0.05 * (Math.random() * 2 - 1 - low); d[i] = 6 * low * MURMUR.level * Math.min(1, i / fade, (d.length - i) / fade) * Math.sqrt(3); }
+  }
+  const s = ctx.createBufferSource(); s.buffer = murmur; s.connect(ctx.destination); s.start();
+  murmurEnds = ctx.currentTime + MURMUR.seconds;
+}
+
+/** The gain that makes this sound as loud as all others, measured as the speaker of a phone gives it to the ear. */
+function evenGain(d, rate) {
+  // A high-pass filter of second order (Butterworth), and then one of first order: together they are
+  // close to the sensitivity of the ear (A-weighting) for the sound of a small speaker.
+  const w = (2 * Math.PI * SPEAKER_HZ) / rate, c = Math.cos(w), a = Math.sin(w) / Math.SQRT2, b0 = (1 + c) / 2 / (1 + a), a1 = (-2 * c) / (1 + a), a2 = (1 - a) / (1 + a), k = Math.exp(-w);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0, h = 0, last = 0, sum = 0;
+  for (const x of d) { const y = b0 * (x - 2 * x1 + x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; h = k * (h + y - last); last = y; sum += h * h; }
+  return sum > 0 ? EVEN / Math.sqrt((sum * RATE) / rate) : 1;
 }
 
 // ---------------------------------------------------------------- the model
@@ -141,7 +171,7 @@ function fetchVoice(name) {
         const d = buffer.getChannelData(0); let top = 0, from = 0;
         for (const x of d) top = Math.max(top, Math.abs(x));
         while (from < d.length && Math.abs(d[from]) < top * 0.03) from++;
-        recorded[name].push({ buffer, offset: Math.max(0, from / buffer.sampleRate - 0.001) });
+        recorded[name].push({ buffer, offset: Math.max(0, from / buffer.sampleRate - 0.001), even: evenGain(d, buffer.sampleRate) });
       }).catch(() => { /* the computed sound takes its place */ });
 }
 export function setVoice(name) { voice = VOICES[name] ? name : 'model'; try { fetchVoice(voice); } catch { /* the same */ } }
@@ -154,21 +184,22 @@ function touch(kind, at, power = 1, speed = 1) {
   const own = recorded[voice]?.length ? recorded[voice] : null, list = own ?? touches[kind], key = own ? voice : kind;
   let i; do i = Math.floor(Math.random() * list.length); while (i === lastUsed[key] && list.length > 1);
   lastUsed[key] = i;
-  const s = ctx.createBufferSource(), g = ctx.createGain(), pick = own ? own[i] : { buffer: list[i], offset: 0 };
+  const s = ctx.createBufferSource(), g = ctx.createGain(), pick = list[i];
   // The recordings have no sound of two pieces that touch, so play a piece on wood faster: lighter and higher.
   s.buffer = pick.buffer; s.playbackRate.value = speed * (own && kind === 'wood' ? 1.45 : 1) * (0.97 + 0.06 * Math.random());
-  g.gain.value = power * VOICES[own ? voice : 'model'].gain * (0.85 + 0.15 * Math.random());
+  // No two touches are equal, but the difference must stay small, or a sound seems weak by mistake.
+  g.gain.value = power * pick.even * (0.94 + 0.06 * Math.random());
   s.connect(g).connect(out); s.start(at, pick.offset);
 }
 export function play(name) {
   if (!volume || !ctx) return;
   // The first touch may still be starting the sound: wait for it, or the first move is silent.
   if (ctx.state !== 'running') { wake()?.then(() => { if (ctx.state === 'running') play(name); }, () => {}); return; }
-  const t = ctx.currentTime + 0.01;
+  const t = Math.max(ctx.currentTime + 0.01, COLD_START_S);
   if (name === 'move') touch('board', t);
   if (name === 'capture') { touch('wood', t, 0.55); touch('board', t + 0.085, 1); }
   // Knuckles on a table: two for little time, three for no time, a slow pair at the end.
   if (name === 'low') [0, 0.15].forEach((d) => touch('board', t + d, 0.9, 1.35));
-  if (name === 'flag') [0, 0.16, 0.32].forEach((d) => touch('board', t + d, 1.1, 1.2));
+  if (name === 'flag') [0, 0.16, 0.32].forEach((d) => touch('board', t + d, 1, 1.2));
   if (name === 'end') [0, 0.24].forEach((d, i) => touch('board', t + d, 1, i ? 0.8 : 0.95));
 }

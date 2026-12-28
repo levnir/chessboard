@@ -1,12 +1,12 @@
 # Chessboard for two
 
-A web app: a 3D chessboard with a clock for two people on one device. Plain JavaScript modules, three.js and chess.js in `vendor/`, no build step, no server. The present version is 14. It was made in a Claude chat in the cloud on 27 and 28 December 2026, and moved to this machine after that. That chat is not available here. Its decisions and measurements are in `DOCUMENTATION.md`, so read that file before you change the design, the sounds or the menus.
+A web app: a 3D chessboard with a clock for two people on one device. Plain JavaScript modules, three.js and chess.js in `vendor/`, no build step, no server. The present version is 15. It was made in a Claude chat in the cloud on 27 and 28 December 2026, and moved to this machine after that. That chat is not available here. Its decisions and measurements are in `DOCUMENTATION.md`, so read that file before you change the design, the sounds or the menus.
 
 ## Rules of this project
 
 - **Work in rounds.** The user tries the app on his iPhone and iPad and gives feedback. Each round makes one new version. He decides by looking and listening, so show him something to try instead of a long description.
 - **Never lose an earlier version.** Each version is one commit with a tag (`v14`, `v15`, ...). The tags are on GitHub. Never move or delete one.
-- **A new version changes three places:** the version text in `sw.js` and in `src/main.js` (the same UTC time in both, or players keep old files), and the number in "Version 14, ..." in `src/main.js`. Then add an entry to `DOCUMENTATION.md`.
+- **A new version changes three places:** the version text in `sw.js` and in `src/main.js` (the same UTC time in both, or players keep old files), and the number in "Version 15, ..." in `src/main.js`. Then add an entry to `DOCUMENTATION.md`.
 - **A new file** must also go into the list `FILES` in `sw.js`, or the app fails offline.
 - **Do not bring back what the user rejected.** See "Set aside" in `DOCUMENTATION.md`. Final for him: the three boards, the four wood sounds, the three signals, volume 100%, camera angle 60 degrees, "Side by side" first.
 - **Wood is the sound of the pieces only.** No hidden sounds: a "silent" murmur in version 9 was clearly audible on his device.
@@ -25,6 +25,6 @@ A web app: a 3D chessboard with a clock for two people on one device. Plain Java
 
 Items 1 to 3 (Git history, GitHub, GitHub Pages) are done: see `DOCUMENTATION.md`.
 
-4. **Checks on real devices at the public address,** one at a time: open once, switch on flight mode, open again from the bookmark (Chrome on iPhone and iPad, then Android). Save and load a backup. "Sounds in silent mode too".
+4. **Checks on real devices at the public address,** one at a time. Done: offline use on the iPhone (Chrome). Open: offline use on the iPad and on Android (open once, switch on flight mode, open again from the bookmark), save and load a backup, "Sounds in silent mode too".
 5. **A license for the code** of the repository: the user has not decided yet.
 6. `versions/` stays on this machine only (`.gitignore`). The tags are on GitHub, so the user can delete the folders `v1` to `v13`. The listening page `versions/sound-choice-1` is in no tag: he must decide about it first.

@@ -154,7 +154,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Versions as Git tags, not as folders.** The user wants to keep each version. A tag does that without 2.5 MB for each copy.
 - **`serve.py`** exists because Python's own server can send `.js` files as plain text on Windows, and because the offline copy shows old files during the work.
 - **The private pages in Claude** ("Chessboard for two" v1 to v13) stay there. They do not follow changes that are made here.
-- **Not confirmed by the user on a real device:** offline use, the backup download outside Claude, "Sounds in silent mode too", "Keep the screen on". Confirmed: pieces, boards, menus, the Start button, the sounds of the moves without noise. About version 12 with the three signals he said "It looks good".
+- **Not confirmed by the user on a real device:** offline use (confirmed on the iPhone, see version 15), the backup download outside Claude, "Sounds in silent mode too", "Keep the screen on". Confirmed: pieces, boards, menus, the Start button, the sounds of the moves without noise. About version 12 with the three signals he said "It looks good".
 
 ## 2026-12-28: the Git history
 
@@ -174,11 +174,21 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 ## 2026-12-28: version 14, a clean start
 
-- **Check on the user's iPhone,** version 13 at the public address, in Chrome: the app starts after a short time, and the View menu says "Saved on this device". Not checked yet: the start without internet.
+- **Check on the user's iPhone,** version 13 at the public address, in Chrome: the app starts after a short time, and the View menu says "Saved on this device". Not checked yet: the start without internet (it works, see version 15).
 - **A fault that the user saw there:** during the load, "White" and "Black" lay on top of each other on one card. The cause: `style.css` puts both cards at the bottom, and only `main.js` moves one to the top. Versions 1 to 13 have the same start values in `index.html`.
 - **Now only the loading text shows during the start.** The cards, the buttons and the board then appear together. It is one rule with `main:has(#loading)`. It also hides the empty picture frames, the words "White" and "Black" before the saved names, and buttons that do not react yet.
 - **Set aside:** both cards at their right places during the load. They would show an empty picture, no time and no saved names.
 - **Check** in a desktop Chrome: pictures of the loading state of version 13 (shows the fault) and version 14 (does not), and of version 14 after the start.
+
+## 2026-12-28: version 15, one font for the loading text
+
+- **Offline use works on the user's iPhone** (version 14, Chrome, flight mode on, Wi-Fi and mobile data off): the app opens. He also confirmed the clean start of version 14. Not checked yet: the iPad and Android.
+- **What the user saw on the iPad:** the letters of the loading text changed their size. The cause in the code: `font-display: swap` shows a text in a font of the device until the app's font arrives, and that font is wider. This was not measured on an iPad.
+- **Now `font-display: block`:** a text stays invisible until its font is there, for 3 seconds at most. `index.html` loads the font of the loading text (weight 500, 22 kB) at the very beginning.
+- **Set aside:** the loading text always in a font of the device. It would look different from the rest of the app.
+- **Check** in a desktop Chrome, with a server that sends the fonts late, and without "Arial Narrow", which Windows has. Width of the loading text:
+  - Font 1.5 s late: version 14 shows 261 px and then 227 px. Version 15 shows nothing and then 227 px.
+  - Font 5 s late: version 15 shows nothing, 261 px after 3 seconds, and then 227 px. So on a very slow connection the change can still occur.
 
 ## Ideas for later
 

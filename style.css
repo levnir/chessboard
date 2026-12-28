@@ -1,6 +1,7 @@
 /* A deep teal table: the complement of the board's orange-brown, so the wood stands out. */
-@font-face { font-family: "Barlow Semi Condensed"; font-weight: 500; src: url(assets/barlow-semi-condensed-latin-500-normal.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; src: url(assets/barlow-semi-condensed-latin-600-normal.woff2) format("woff2"); font-display: swap; }
+/* "block": text waits for the font (3 seconds at most). With "swap", the loading text changed its width on the screen. */
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 500; src: url(assets/barlow-semi-condensed-latin-500-normal.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; src: url(assets/barlow-semi-condensed-latin-600-normal.woff2) format("woff2"); font-display: block; }
 
 /* Every colour is a token: light-dark(light theme, dark theme). */
 :root {

@@ -58,10 +58,14 @@ body[data-seat=face] .player.top { transform: rotate(180deg); }   /* readable fr
 
 @container (max-height: 100px) { .taken { display: none; } }
 
+@container (max-width: 200px) { .who img { display: none; } .who { font-size: 21px; gap: 6px; } }   /* a narrow side panel: the name needs the room */
+
 nav { grid-area: tools; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; max-width: 620px; width: 100%; justify-self: center; }
 nav button { display: grid; justify-items: center; align-content: center; gap: 1px; border: 0; border-radius: 12px; background: none; font-size: 15px; line-height: 1.2; }
 nav button:hover { background: var(--card); }
 nav button:disabled { opacity: .45; cursor: default; background: none; }
+
+#replay, .replaying nav:not(#replay) { display: none; } .replaying #replay { display: grid; }
 
 @media (max-height: 620px) and (orientation: portrait) { main { grid-template-rows: minmax(64px, 1fr) minmax(0, 96vw) minmax(64px, 1fr) 50px; } .taken { display: none; } }
 
@@ -78,12 +82,15 @@ nav button:disabled { opacity: .45; cursor: default; background: none; }
 .moves { margin: 0; padding: 0; list-style: none; overflow-y: auto; display: grid; align-content: start; font-size: 17px; }
 .moves li { display: grid; grid-template-columns: 2.2em 1fr 1fr; padding: 2px 6px; border-radius: 6px; }
 .moves li span:first-child { opacity: .75; }
-.moves li:last-child { background: color-mix(in srgb, currentColor 12%, transparent); }
+.moves li span { padding: 0 6px; margin: 0 -2px; border-radius: 5px; }
+.moves .now { background: color-mix(in srgb, currentColor 18%, transparent); }
+.replaying .moves li span:not(:first-child) { cursor: pointer; }
 
 /* ---------------- sheets */
 dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 18px; background: var(--sheet); color: var(--ink); box-shadow: 0 18px 60px #0006; overflow: auto; overscroll-behavior: contain; }
 dialog::backdrop { background: var(--veil); }
 dialog form { display: grid; gap: 16px; padding: 18px 20px 20px; }
+dialog form > section { display: grid; gap: 14px; } dialog form > section[hidden] { display: none; }
 dialog header { display: flex; align-items: center; justify-content: space-between; margin: -4px -8px -4px 0; }
 h2 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 600; text-wrap: balance; }
 .x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; font-size: 30px; line-height: 1; }
@@ -96,6 +103,7 @@ input:not([type=checkbox], [type=range], [type=radio]) { width: 100%; min-height
 fieldset { margin: 0; padding: 0; border: 0; } legend { padding: 0 0 6px; color: var(--quiet); }
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .chips.tall { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.chips.three { grid-template-columns: repeat(3, 1fr); }
 .chips label { position: relative; display: block; cursor: pointer; }
 .chips input { position: absolute; opacity: 0; inset: 0; margin: 0; }
 .chips span { display: grid; align-content: center; justify-items: center; height: 100%; min-height: 46px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 10px; text-align: center; font-size: 18px; line-height: 1.2; }
@@ -109,9 +117,18 @@ fieldset { margin: 0; padding: 0; border: 0; } legend { padding: 0 0 6px; color:
 .tick { display: flex; align-items: center; gap: 12px; min-height: 40px; } .tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
 .slide { grid-template-columns: 1fr auto; } .slide input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
 #moves-sheet { max-height: 26dvh; } #moves-sheet:empty::before { content: "No moves yet."; color: var(--quiet); }
-#games { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-#games li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); } #games small { grid-column: 1 / -1; color: var(--quiet); font-size: 14px; }
+#games { margin: 0; padding: 0; list-style: none; display: grid; max-height: 46dvh; overflow-y: auto; }
+#games li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+#games li:first-child { border-top: 0; } #games small { grid-column: 1 / 3; grid-row: 2; color: var(--quiet); font-size: 14px; line-height: 1.25; }
+#games button { grid-column: 3; grid-row: 1 / 3; min-height: 44px; padding: 4px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: none; }
 #games:empty::before { content: "Finished games appear here."; color: var(--quiet); }
+#players:empty::before { content: "After a finished game with names, each player gets a page here."; color: var(--quiet); }
+#players details { border-top: 1px solid var(--line); } #players details:first-child { border-top: 0; }
+#players summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; cursor: pointer; list-style: none; } #players summary::-webkit-details-marker { display: none; }
+#players summary b { font-size: 19px; overflow: hidden; text-overflow: ellipsis; } #players summary span { color: var(--quiet); }
+.bar { grid-column: 1 / -1; display: flex; gap: 2px; height: 12px; } .bar i { border-radius: 3px; background: var(--accent); } .bar i:nth-child(2) { background: var(--line); } .bar i:nth-child(3) { background: var(--low); }
+#players table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 16px; } #players th { font-weight: 500; color: var(--quiet); text-align: end; } #players :is(th, td):first-child { text-align: start; width: 46%; }
+#players td { text-align: end; padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); overflow-wrap: anywhere; } #players p { margin: 0 0 14px; color: var(--quiet); font-size: 15px; }
 
 /* The View sheet stays at an edge, so the board remains visible while you change it. */
 dialog.low { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(620px, 100vw); max-height: 44dvh; border-radius: 18px 18px 0 0; z-index: 5; }
@@ -122,6 +139,7 @@ dialog.low { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(620px,
 body[data-seat=face][data-turn=b] #dlg-promo { transform: rotate(180deg); }
 #dlg-end { text-align: center; width: min(430px, calc(100vw - 32px)); } #dlg-end h2 { font-size: 36px; } #dlg-end p { margin: -8px 0 0; font-size: 19px; } #dlg-end p:empty { display: none; }
 
-#toast { position: fixed; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 12px 20px; border-radius: 12px; background: var(--sheet); color: var(--ink); font-size: 18px; box-shadow: 0 8px 30px #0005; opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; pointer-events: none; width: max-content; max-width: 86vw; text-align: center; z-index: 9; }
-#toast.on { opacity: 1; visibility: visible; } body[data-seat=face][data-turn=b] #toast { transform: rotate(180deg); }
+/* A popover, because an open sheet lies above everything else on the page. */
+#toast { position: fixed; inset: auto; border: 0; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 12px 20px; border-radius: 12px; background: var(--sheet); color: var(--ink); font-size: 18px; box-shadow: 0 8px 30px #0005; pointer-events: none; width: max-content; max-width: 86vw; text-align: center; z-index: 9; }
+#toast.flip { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

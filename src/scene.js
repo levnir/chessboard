@@ -15,6 +15,7 @@ const MAX_PIXEL_RATIO = 2;        // a phone with ratio 3 gains nothing visible 
 const DRAG_START_PX = 7;          // a shorter movement counts as a tap
 const DRAG_LIFT = 0.42;           // height of a piece in the hand
 const MOVE_MS = 260, TURN_MS = 620;
+const KNIGHT_TURN = 0.175;        // the knight's nose points to the side, turned 10 degrees (in radians)
 const THUMB_PX = 128;             // pictures of the pieces for the captured row and the promotion
 const MARK = { last: '#12808c', select: '#0fa3b1', target: '#0b5f69', check: '#e0301e' };
 
@@ -39,7 +40,6 @@ export function createView(canvas, slot, on) {
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 15, 60);
   scene.environment = studio(renderer);
-  scene.environmentIntensity = 0.5;
 
   // The light comes from the left side of the board, not from behind one player, so that
   // both sides of the table look the same.
@@ -52,6 +52,17 @@ export function createView(canvas, slot, on) {
   const fill = new THREE.DirectionalLight('#cfe6ff', 0.5);
   fill.position.set(8, 6, -1.5);
   scene.add(key, fill);
+
+  /** Daylight for the light theme, a warm evening lamp for the dark theme. */
+  const LIGHT = {
+    day: { env: 0.56, key: 2.75, fill: 0.5, colour: '#fff1dc', shadow: 0.42 },
+    night: { env: 0.30, key: 1.65, fill: 0.22, colour: '#ffe2b8', shadow: 0.6 },
+  };
+  function setNight(night) {
+    const l = LIGHT[night ? 'night' : 'day'];
+    scene.environmentIntensity = l.env; key.intensity = l.key; fill.intensity = l.fill; key.color.set(l.colour); table.material.opacity = l.shadow;
+    draw();
+  }
 
   // ---------------------------------------------------------------- board
 
@@ -100,11 +111,11 @@ export function createView(canvas, slot, on) {
   let set = SETS.wood, seed = 1;
 
   function makePiece(type, side) {
-    const g = new THREE.Group(), body = new THREE.Mesh(shapes[type], pieceMaterial(set, side, seed++));
+    const g = new THREE.Group(), body = new THREE.Mesh(shapes[type], pieceMaterial(set, side, seed++, type));
     body.castShadow = body.receiveShadow = true;
-    // Each side sees its own pieces the same way. A knight shows its profile, because from
-    // behind it is hard to recognise.
-    body.rotation.y = (side === 'w' ? 0 : Math.PI) + (type === 'n' ? Math.PI - 0.42 : type === 'b' ? 0.35 : 0);
+    // Each side sees its own pieces the same way. A knight shows its profile to both players,
+    // because from the front or from behind it is only a narrow column.
+    body.rotation.y = (side === 'w' ? 0 : Math.PI) + (type === 'n' ? Math.PI - KNIGHT_TURN : 0);
     // A dark soft disc under the foot. The shadow map alone leaves the piece "in the air".
     const blob = new THREE.Mesh(flat(new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ map: blobTexture, transparent: true, depthWrite: false, opacity: 0.55 }));
     blob.scale.setScalar(FOOT[type] * 3.1); blob.position.y = 0.012;
@@ -261,7 +272,7 @@ export function createView(canvas, slot, on) {
     squares.material = squaresMaterial(set); frame.material = frameMaterial(set);
     letters.material.map?.dispose(); letters.material.map = lettersTexture(set.letters); letters.material.needsUpdate = true;
     let i = 1;
-    for (const p of alive.values()) { p.body.material.dispose(); p.body.material = pieceMaterial(set, p.side, i++); }
+    for (const p of alive.values()) { p.body.material.dispose(); p.body.material = pieceMaterial(set, p.side, i++, p.type); }
     draw();
   }
 
@@ -271,8 +282,8 @@ export function createView(canvas, slot, on) {
     s.environment = scene.environment; s.environmentIntensity = 0.8;
     const l = new THREE.DirectionalLight('#fff1dc', 2.6); l.position.set(-5, 8, 9); s.add(l);
     [...'kqrbnp'].forEach((t, i) => [...'wb'].forEach((c, j) => {
-      const m = new THREE.Mesh(shapes[t], pieceMaterial(set, c, i + 3)), k = 0.92 / HEIGHT.k * (t === 'p' ? 1.25 : t === 'k' || t === 'q' ? 1 : 1.12);
-      m.scale.setScalar(k); m.rotation.set(0.16, t === 'n' ? Math.PI - 0.25 : 0.35, 0); m.position.set(i + 0.5, 1 - j + 0.05, 0);
+      const m = new THREE.Mesh(shapes[t], pieceMaterial(set, c, i + 3, t)), k = 0.92 / HEIGHT.k * (t === 'p' ? 1.25 : t === 'k' || t === 'q' ? 1 : 1.12);
+      m.scale.setScalar(k); m.rotation.set(0.16, t === 'n' ? Math.PI - 0.15 : 0, 0); m.position.set(i + 0.5, 1 - j + 0.05, 0);
       s.add(m); made.push([c + t.toUpperCase(), i, j, m]);
     }));
     cam.position.z = 20;
@@ -290,8 +301,8 @@ export function createView(canvas, slot, on) {
 
   new ResizeObserver(resize).observe(slot);
   new ResizeObserver(resize).observe(canvas);
-  setMaterials('wood'); resize();
-  return { show, setMarks, look, setMaterials, thumbnails, view, screenOf, renderNow: () => { tweens.forEach((w) => { w.step(1); w.done?.(); }); tweens.clear(); aim(); renderer.render(scene, camera); } };
+  setNight(false); setMaterials('wood'); resize();
+  return { show, setMarks, look, setMaterials, setNight, thumbnails, view, screenOf, renderNow: () => { tweens.forEach((w) => { w.step(1); w.done?.(); }); tweens.clear(); aim(); renderer.render(scene, camera); } };
 
   /** Page position of the centre of a square (the tests use it to click). */
   function screenOf(sq) {
@@ -347,7 +358,9 @@ function studio(renderer) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(power), side: THREE.DoubleSide }));
     m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
   };
-  lamp(-9, 8, 1, 5, 9, 14, '#ffe9c8'); lamp(9, 7, -2, 3, 8, 6, '#dcebff'); lamp(0, 12, 0, 6, 3, 5, '#ffffff');
+  lamp(-9, 8, 1, 5, 9, 14, '#ffe9c8'); lamp(9, 7, -2, 3, 8, 6, '#dcebff');
+  // No lamp straight above: at a camera angle of 90 degrees the lacquer of the whole board would
+  // reflect it into the camera. In version 1 it did, and dark squares got 49% brighter.
   const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, 0.02).texture;
   p.dispose();
   return t;

@@ -13,12 +13,14 @@ const LATHE_SEGMENTS = 60;      // steps around the axis
 const CURVE_STEPS = 8;          // points for each curve of a profile
 const CREASE_COS = 0.80;        // a sharper corner than this (about 37 degrees) stays sharp
 const KNIGHT_CELL = 0.0125;     // mesh resolution of the knight (smaller = finer, slower)
-const BISHOP_CELL = 0.0115;
+const BISHOP_CELL = 0.0085;
+const HEAD_LONG = 1.26;         // the knight's head: factor for the length from the neck to the nose
+const HEAD_TALL = 1.12;         // and for the height above the neck
 
 /** Full height of each piece, in squares. The pick volume and the camera fit use it. */
-export const HEIGHT = { p: 0.86, r: 0.96, n: 1.10, b: 1.26, q: 1.46, k: 1.68 };
+export const HEIGHT = { p: 0.75, r: 0.93, n: 1.17, b: 1.34, q: 1.53, k: 1.82 };
 /** Radius of the foot, in squares. */
-export const FOOT = { p: 0.29, r: 0.335, n: 0.345, b: 0.33, q: 0.37, k: 0.385 };
+export const FOOT = { p: 0.265, r: 0.35, n: 0.35, b: 0.325, q: 0.375, k: 0.39 };
 
 // ---------------------------------------------------------------- profiles
 // 'L r y' = straight line to (r, y).  'Q cr cy r y' = curve to (r, y) with one control point.
@@ -28,19 +30,23 @@ export const FOOT = { p: 0.29, r: 0.335, n: 0.345, b: 0.33, q: 0.37, k: 0.385 };
 const foot = (R) => `L ${R - 0.015} 0 Q ${R} 0 ${R} .018 L ${R} .06 Q ${R} .085 ${R - 0.025} .09
   L ${R - 0.035} .095 Q ${R - 0.005} .125 ${R - 0.045} .165 Q ${R - 0.075} .19 ${R - 0.105} .193 L ${R - 0.112} .203`;
 
+// From above a player sees little more than the heads. So each head has its own width and its
+// own outline: pawn 0.142 (a plain ball), bishop 0.19 (pointed and cut), king 0.205 (a cross),
+// queen 0.27 (a wide crown), rook 0.29 (a hollow tower). In version 1 the pawn and the bishop
+// had nearly the same width, and so did the king and the queen.
 const PROFILE = {
-  p: `${foot(FOOT.p)} Q .125 .25 .098 .40 Q .088 .47 .086 .50 L .158 .512 Q .172 .526 .158 .54 L .10 .553
-      Q .118 .566 .128 .582 Q .176 .62 .176 .69 Q .176 .765 .118 .815 Q .066 .86 0 .86`,
-  r: `${foot(FOOT.r)} Q .185 .26 .172 .40 Q .165 .52 .172 .60 L .225 .615 Q .24 .63 .225 .645 L .20 .655
-      Q .205 .69 .235 .715 L .245 .73 L .245 .842 L .165 .842 L .165 .80 L 0 .80`,
-  b: `${foot(FOOT.b)} Q .145 .27 .112 .46 Q .098 .60 .094 .68 L .178 .694 Q .194 .71 .178 .726 L .128 .738
-      Q .152 .75 .152 .765 Q .152 .78 .125 .787 L .088 .80 L 0 .80`,
-  q: `${foot(FOOT.q)} Q .175 .29 .132 .54 Q .112 .72 .108 .84 L .20 .856 Q .218 .874 .20 .892 L .138 .904
-      Q .17 .917 .17 .934 Q .17 .951 .135 .958 L .112 .968 Q .12 1.04 .158 1.14 Q .195 1.24 .232 1.318
-      L .205 1.335 Q .165 1.29 .15 1.292 Q .12 1.36 .058 1.378 L .046 1.386 Q .072 1.405 .066 1.43 Q .052 1.462 0 1.462`,
-  k: `${foot(FOOT.k)} Q .185 .30 .142 .58 Q .122 .78 .118 .92 L .212 .937 Q .23 .956 .212 .975 L .148 .988
-      Q .182 1.002 .182 1.02 Q .182 1.038 .145 1.046 L .122 1.056 Q .13 1.13 .165 1.22 Q .205 1.32 .222 1.385
-      Q .224 1.408 .205 1.412 L .19 1.416 Q .15 1.468 .062 1.482 L .045 1.49 Q .05 1.505 .04 1.52 L 0 1.52`,
+  p: `${foot(FOOT.p)} Q .108 .235 .083 .34 Q .075 .40 .073 .43 L .136 .441 Q .149 .454 .136 .467 L .086 .478
+      Q .10 .49 .108 .502 Q .142 .535 .142 .60 Q .142 .665 .096 .708 Q .054 .744 0 .744`,
+  r: `${foot(FOOT.r)} Q .205 .25 .194 .37 Q .188 .47 .194 .53 L .258 .545 Q .274 .56 .258 .575 L .232 .585
+      Q .238 .62 .275 .65 L .29 .666 L .29 .782 L .20 .782 L .20 .70 L 0 .70`,
+  b: `${foot(FOOT.b)} Q .143 .27 .110 .46 Q .096 .60 .092 .68 L .184 .694 Q .20 .71 .184 .726 L .126 .738
+      Q .150 .75 .150 .765 Q .150 .78 .123 .787 L .086 .80 L 0 .80`,
+  q: `${foot(FOOT.q)} Q .175 .29 .130 .54 Q .110 .72 .106 .84 L .196 .856 Q .214 .874 .196 .892 L .134 .904
+      Q .166 .917 .166 .934 Q .166 .951 .131 .958 L .108 .968 Q .116 1.05 .162 1.16 Q .205 1.26 .268 1.338
+      L .238 1.357 Q .185 1.30 .165 1.302 Q .125 1.36 .066 1.376 L .05 1.386 Q .084 1.405 .084 1.445 Q .084 1.528 0 1.53`,
+  k: `${foot(FOOT.k)} Q .185 .30 .140 .58 Q .120 .78 .116 .92 L .208 .937 Q .226 .956 .208 .975 L .146 .988
+      Q .178 1.002 .178 1.02 Q .178 1.038 .143 1.046 L .120 1.056 Q .126 1.13 .155 1.22 Q .188 1.32 .205 1.385
+      Q .207 1.408 .188 1.412 L .174 1.416 Q .14 1.468 .072 1.482 L .055 1.49 Q .06 1.505 .05 1.53 L 0 1.53`,
   n: `${foot(FOOT.n)} Q .22 .225 .215 .24 L .205 .252 L 0 .252`,
 };
 
@@ -66,7 +72,7 @@ function profilePoints(text) {
  * edges at its collars. So a corner sharper than CREASE_COS gets two rings of vertices.
  * `warp(theta, r, y)` can return a new [r, y], for the queen's coronet.
  */
-function lathe(points, warp) {
+function lathe(points, warp, dark) {
   const runs = [[points[0]]];
   for (let i = 1; i < points.length; i++) {
     const run = runs[runs.length - 1];
@@ -76,7 +82,10 @@ function lathe(points, warp) {
       if (a.dot(b) < CREASE_COS) runs.push([points[i]]);
     }
   }
-  const pos = [], nor = [], idx = [];
+  const pos = [], nor = [], idx = [], shade = [];
+  // Distance from a point beside the profile to the profile: small distances mean a narrow corner.
+  const gap = (x, y) => { let m = 1e9; for (let i = 0; i + 1 < points.length; i++) { const a = points[i], b = points[i + 1], ex = b.x - a.x, ey = b.y - a.y, t = clamp(((x - a.x) * ex + (y - a.y) * ey) / (ex * ex + ey * ey + 1e-12)); m = Math.min(m, Math.hypot(x - a.x - t * ex, y - a.y - t * ey)); } return m; };
+  const open = (p, nx, ny) => { let o = 0; for (const h of [0.02, 0.045, 0.08]) o += Math.min(1, gap(p.x + nx * h, p.y + ny * h) / h) / 3; return 0.45 + 0.55 * o; };
   const at = (p, s) => {
     const th = (s / LATHE_SEGMENTS) * Math.PI * 2;
     const [r, y] = warp ? warp(th, p.x, p.y) : [p.x, p.y];
@@ -86,7 +95,8 @@ function lathe(points, warp) {
   for (const run of runs) {
     const base = pos.length / 3, W = LATHE_SEGMENTS + 1;
     run.forEach((p, i) => {
-      const lo = run[Math.max(0, i - 1)], hi = run[Math.min(run.length - 1, i + 1)];
+      const lo = run[Math.max(0, i - 1)], hi = run[Math.min(run.length - 1, i + 1)], l = Math.hypot(hi.x - lo.x, hi.y - lo.y) || 1;
+      const o = open(p, (hi.y - lo.y) / l, -(hi.x - lo.x) / l) * (dark ? dark(p.x, p.y) : 1);
       for (let s = 0; s < W; s++) {
         const P = at(p, s);
         du.subVectors(at(hi, s), at(lo, s));
@@ -96,7 +106,7 @@ function lathe(points, warp) {
         if (!warp || dv.lengthSq() < 1e-10) dv.set(Math.cos(th), 0, -Math.sin(th));
         dv.normalize();
         const n = new THREE.Vector3().crossVectors(dv, du).normalize();
-        pos.push(P.x, P.y, P.z); nor.push(n.x, n.y, n.z);
+        pos.push(P.x, P.y, P.z); nor.push(n.x, n.y, n.z); shade.push(o);
       }
     });
     for (let i = 0; i + 1 < run.length; i++)
@@ -105,11 +115,14 @@ function lathe(points, warp) {
         idx.push(a, b, c, b, d, c);
       }
   }
-  return geometry(pos, nor, idx);
+  return geometry(pos, nor, idx, shade);
 }
 
-function geometry(pos, nor, idx) {
+// `shade` darkens a vertex: 1 = open, 0 = deep in a gap. Real light hardly reaches the cut of the
+// bishop or the hollow of the rook, and the dark gap is what makes the piece easy to recognise.
+function geometry(pos, nor, idx, shade) {
   const g = new THREE.BufferGeometry();
+  g.setAttribute('aShade', new THREE.Float32BufferAttribute(shade ?? new Float32Array(pos.length / 3).fill(1), 1));
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setIndex(idx);
@@ -117,14 +130,14 @@ function geometry(pos, nor, idx) {
 }
 
 function merge(parts) {
-  const pos = [], nor = [], idx = [];
+  const pos = [], nor = [], idx = [], shade = [];
   for (const g of parts) {
-    const base = pos.length / 3, p = g.attributes.position, n = g.attributes.normal;
-    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); }
+    const base = pos.length / 3, p = g.attributes.position, n = g.attributes.normal, d = g.attributes.aShade;
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); shade.push(d ? d.getX(i) : 1); }
     if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i));
     else for (let i = 0; i < p.count; i++) idx.push(base + i);
   }
-  return geometry(pos, nor, idx);
+  return geometry(pos, nor, idx, shade);
 }
 
 // ---------------------------------------------------------------- implicit surfaces
@@ -134,12 +147,12 @@ function merge(parts) {
  * cell that the surface crosses, placed at the mean of the crossings on the cell's edges.
  * The normals come from the gradient of f, so the shading is smoother than the grid.
  */
-function surfaceNets(f, lo, hi, cell) {
+function surfaceNets(f, lo, hi, cell, dark) {
   const n = [0, 1, 2].map((k) => Math.ceil((hi[k] - lo[k]) / cell) + 1), [nx, ny, nz] = n;
   const val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k);
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
     val[id(i, j, k)] = f(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
-  const vert = new Int32Array(nx * ny * nz).fill(-1), pos = [], nor = [], idx = [], h = cell * 0.7;
+  const vert = new Int32Array(nx * ny * nz).fill(-1), pos = [], nor = [], idx = [], shade = [], h = cell * 0.7;
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let c = 0, x = 0, y = 0, z = 0;
     const edge = (a, b, c0, d) => {
@@ -157,6 +170,10 @@ function surfaceNets(f, lo, hi, cell) {
     const g = [f(X + h, Y, Z) - f(X - h, Y, Z), f(X, Y + h, Z) - f(X, Y - h, Z), f(X, Y, Z + h) - f(X, Y, Z - h)];
     const l = Math.hypot(...g) || 1;
     nor.push(g[0] / l, g[1] / l, g[2] / l);
+    // Walk out along the normal. Where f grows more slowly than the way, another wall is near.
+    let o = 0;
+    for (const w of [0.018, 0.036]) o += clamp(f(X + (g[0] / l) * w, Y + (g[1] / l) * w, Z + (g[2] / l) * w) / (w * Math.min(1.2, l / (2 * h)))) / 2;
+    shade.push((0.25 + 0.75 * o) * (dark ? dark(X, Y, Z) : 1));
   }
   const quad = (a, b, c, d, flip) => {
     if (a < 0 || b < 0 || c < 0 || d < 0) return;
@@ -168,25 +185,33 @@ function surfaceNets(f, lo, hi, cell) {
     if (v !== val[id(i, j + 1, k)] < 0) quad(vert[id(i - 1, j, k - 1)], vert[id(i - 1, j, k)], vert[id(i, j, k)], vert[id(i, j, k - 1)], !v);
     if (v !== val[id(i, j, k + 1)] < 0) quad(vert[id(i - 1, j - 1, k)], vert[id(i, j - 1, k)], vert[id(i, j, k)], vert[id(i - 1, j, k)], !v);
   }
-  return geometry(pos, nor, idx);
+  return geometry(pos, nor, idx, shade);
 }
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
 
-/** The bishop's head: a pointed egg with the slanted cut of a mitre, and a small ball on top. */
+/** Above this height the bishop has the colour of the other side (see materials.js). */
+export const BISHOP_TIP = 1.232;
+
+/** The bishop's head: a pointed egg with the wide slanted cut of a mitre, and a ball on top. */
 function bishopHead() {
+  // The cut starts inside the head and leaves it at the right shoulder, 50 degrees above the
+  // horizontal. So it is open to the side and to the top, and both players see it.
+  const P = [0.005, 0.985], ux = Math.cos(0.87), uy = Math.sin(0.87), HALF = 0.026;
   const f = (x, y, z) => {
-    const v = clamp((y - 0.79) / 0.40), r = 0.178 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.62)), 0.72) + 0.004;
-    let d = Math.max(Math.hypot(x, z) - r, 0.788 - y, y - 1.19);
-    d = Math.min(d, Math.hypot(x, y - 1.205, z) - 0.046);
-    // The cut: a thin slab, tilted 52 degrees, that stops before the far side of the head.
-    const c = 0.62, s = 0.785, u = (x - 0.035) * c - (y - 1.03) * -s * 0.62 - 0.03, w = -(x - 0.035) * s * 0.9 + (y - 1.03) * c;
-    const slab = Math.max(Math.abs(w) - 0.0165, -u - 0.02);
-    return smax(d, -slab, 0.008);
+    const v = clamp((y - 0.79) / 0.46), r = 0.19 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.56)), 0.8) + 0.006;
+    let d = Math.max(Math.hypot(x, z) - r, 0.788 - y, y - 1.25);
+    d = Math.min(d, Math.hypot(x, y - 1.285, z) - 0.054);
+    const along = (x - P[0]) * ux + (y - P[1]) * uy, across = Math.abs((x - P[0]) * uy - (y - P[1]) * ux);
+    return smax(d, -Math.max(across - HALF, -along), 0.012);
   };
-  return surfaceNets(f, [-0.2, 0.77, -0.2], [0.2, 1.27, 0.2], BISHOP_CELL);
+  const inCut = (x, y) => {
+    const along = (x - P[0]) * ux + (y - P[1]) * uy, across = Math.abs((x - P[0]) * uy - (y - P[1]) * ux);
+    return along > -0.012 && across < HALF + 0.004 ? 0.22 : 1;
+  };
+  return surfaceNets(f, [-0.215, 0.77, -0.215], [0.215, 1.36, 0.215], BISHOP_CELL, inCut);
 }
 
 // Outline of the knight from the side, counter-clockwise from the front of the foot. x points to the
@@ -262,7 +287,11 @@ function knightBody() {
   };
   // shape() does not depend on z, so keep the last column: the sampler walks x first.
   const cache = new Map();
-  const f = (x, y, z) => {
+  // The head is longer and a little larger than the drawing above: the space stretches around it,
+  // so the eye, the mouth and the nostril move with it.
+  const f = (x0, y0, z) => {
+    const up = smooth(0.50, 0.62, y0), y = y0 - (y0 > 0.55 ? (y0 - 0.55) * (1 - 1 / HEAD_TALL) : 0);
+    const x = x0 > 0.08 ? 0.08 + (x0 - 0.08) / (1 + (HEAD_LONG - 1) * up) : x0;
     const key = Math.round(x * 1e5) * 4e5 + Math.round(y * 1e5);
     let s = cache.get(key); if (!s) cache.set(key, s = shape(x, y));
     const [d, T, R] = s, e = 1 - Math.min(d / R, 1);
@@ -270,52 +299,59 @@ function knightBody() {
     v = smax(v, (y - 0.985) * 0.55 - Math.abs(z) + 0.004, 0.012);   // the gap between the two ears
     return Math.max(v, 0.238 - y);
   };
-  return surfaceNets(f, [-0.31, 0.21, -0.24], [0.41, 1.13, 0.24], KNIGHT_CELL);
+  return surfaceNets(f, [-0.31, 0.21, -0.24], [0.48, 1.20, 0.24], KNIGHT_CELL);
 }
 
 // ---------------------------------------------------------------- details
 
-/** The king's cross: four flared arms with a bevel. */
+/** The king's cross: four flared arms with a bevel, wide enough to read on a phone. */
 function cross() {
-  const s = new THREE.Shape(), a = 0.017, b = 0.036, L = 0.068, y = 0.105, top = 0.172;
-  s.moveTo(-0.034, 0); s.lineTo(0.034, 0); s.quadraticCurveTo(a, 0.05, a, y - a);
-  s.quadraticCurveTo(0.045, y - a, L, y - b); s.lineTo(L, y + b); s.quadraticCurveTo(0.045, y + a, a, y + a);
-  s.quadraticCurveTo(a, 0.145, b, top); s.lineTo(-b, top); s.quadraticCurveTo(-a, 0.145, -a, y + a);
-  s.quadraticCurveTo(-0.045, y + a, -L, y + b); s.lineTo(-L, y - b); s.quadraticCurveTo(-0.045, y - a, -a, y - a);
-  s.quadraticCurveTo(-a, 0.05, -0.034, 0);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.008, bevelSegments: 3, curveSegments: 8 });
-  g.translate(0, 1.512, -0.011);
+  const s = new THREE.Shape(), a = 0.028, b = 0.056, L = 0.122, y = 0.158, top = 0.274;   // half widths, height of the arms
+  s.moveTo(-0.05, 0); s.lineTo(0.05, 0); s.quadraticCurveTo(a, 0.06, a, y - a);
+  s.quadraticCurveTo(0.075, y - a, L, y - b); s.lineTo(L, y + b); s.quadraticCurveTo(0.075, y + a, a, y + a);
+  s.quadraticCurveTo(a, 0.225, b, top); s.lineTo(-b, top); s.quadraticCurveTo(-a, 0.225, -a, y + a);
+  s.quadraticCurveTo(-0.075, y + a, -L, y + b); s.lineTo(-L, y - b); s.quadraticCurveTo(-0.075, y - a, -a, y - a);
+  s.quadraticCurveTo(-a, 0.06, -0.05, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.010, bevelSegments: 3, curveSegments: 8 });
+  g.translate(0, 1.522, -0.025);
   return g;
 }
 
-/** The rook's battlements: a ring that six gaps cut into blocks. */
+/** The rook's battlements: a ring that deep gaps cut into blocks. */
 function battlements() {
-  const parts = [], count = 6, gap = 0.30;
+  const parts = [], count = 6, gap = 0.42;
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + gap / 2, b = ((i + 1) / count) * Math.PI * 2 - gap / 2, s = new THREE.Shape();
-    s.absarc(0, 0, 0.239, a, b, false); s.absarc(0, 0, 0.171, b, a, true); s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.112, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 10 });
-    g.rotateX(-Math.PI / 2); g.translate(0, 0.842, 0);
+    s.absarc(0, 0, 0.284, a, b, false); s.absarc(0, 0, 0.206, b, a, true); s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.142, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 10 });
+    g.rotateX(-Math.PI / 2); g.translate(0, 0.782, 0);
     parts.push(g);
   }
   return parts;
 }
+// The floor and the wall inside the tower are dark, as in a deep hole.
+const hollow = (r, y) => (r <= 0.2001 && y > 0.68 && y < 0.79 ? 0.28 : 1);
 
-// The queen's coronet: nine scallops, cut into the rim only (weight 1 at the rim, 0 below it).
+// The dome behind the king's cross and the dish inside the queen's crown are a little darker, so
+// that the cross, the points and the ball stand out from above.
+const dome = (r, y) => (y > 1.414 && r > 0.062 ? 0.5 : 1);
+const dish = (r, y) => (y > 1.296 && y < 1.384 && r < 0.2 ? 0.42 : 1);
+
+// The queen's crown: eight clear points, cut into the rim only (weight 1 at the rim, 0 below it).
 const coronet = (th, r, y) => {
-  const w = smooth(1.235, 1.318, y) * smooth(0.17, 0.20, r), c = 0.5 - 0.5 * Math.cos(th * 9);
-  return [r - 0.004 * w * c, y - 0.062 * w * Math.pow(c, 1.6)];
+  const w = smooth(1.21, 1.338, y) * smooth(0.18, 0.23, r), c = 0.5 - 0.5 * Math.cos(th * 8);
+  return [r - 0.022 * w * c, y - 0.118 * w * Math.pow(c, 1.25)];
 };
 
 /** Build the six geometries. This takes a fraction of a second. */
 export function buildPieces() {
-  const turn = (k, warp) => lathe(profilePoints(PROFILE[k]), warp);
+  const turn = (k, warp, dark) => lathe(profilePoints(PROFILE[k]), warp, dark);
   return {
     p: turn('p'),
-    r: merge([turn('r'), ...battlements()]),
+    r: merge([turn('r', null, hollow), ...battlements()]),
     n: merge([turn('n'), knightBody()]),
     b: merge([turn('b'), bishopHead()]),
-    q: turn('q', coronet),
-    k: merge([turn('k'), cross()]),
+    q: turn('q', coronet, dish),
+    k: merge([turn('k', null, dome), cross()]),
   };
 }

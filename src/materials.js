@@ -5,6 +5,7 @@
 // zoom, and there are no image files to load.
 
 import * as THREE from '../vendor/three.module.js';
+import { BISHOP_TIP } from './pieces.js';
 
 // ---------------------------------------------------------------- colours of the sets
 
@@ -13,23 +14,36 @@ export const SETS = {
     label: 'Wood',
     kind: 0,
     white: ['#e6bf83', '#c99a5c'], black: ['#3a2117', '#1a0e09'],      // [base, grain]
-    light: ['#c8965a', '#a87238'], dark: ['#6b3d22', '#442413'],        // squares
+    light: ['#c9995f', '#a9753d'], dark: ['#68391f', '#432312'],        // squares
     frame: ['#5a3420', '#341c10'], line: '#d6ac74', letters: '#e9c68f',
     gloss: 0.55, rough: 0.42,
   },
-  marble: {
-    label: 'Marble',
+  green: {
+    label: 'Green marble',
     kind: 1,
-    white: ['#f1ede4', '#a9a294'], black: ['#23282a', '#9aa5a3'],
-    light: ['#d9d3c6', '#a39c8d'], dark: ['#667472', '#a9b5b1'],
-    frame: ['#2c3335', '#7f8c8a'], line: '#d9d3c6', letters: '#e6e1d6',
-    gloss: 0.9, rough: 0.24,
+    white: ['#f2e8d5', '#c0a679'], black: ['#0f3b2d', '#7fb096'],
+    light: ['#e7dbc3', '#bda981'], dark: ['#5b8374', '#a9c6b8'],
+    frame: ['#123f31', '#6fa389'], line: '#e7dbc3', letters: '#efe4cd',
+    gloss: 0.8, rough: 0.28,
+  },
+  red: {
+    label: 'Red marble',
+    kind: 1,
+    white: ['#f3e9db', '#c4a58c'], black: ['#56131a', '#cf9088'],
+    light: ['#eaddcd', '#c7ab93'], dark: ['#9c6a62', '#d3aca0'],
+    frame: ['#4b1218', '#b87a70'], line: '#ead9c6', letters: '#f1e4d4',
+    gloss: 0.8, rough: 0.28,
   },
 };
 
+// How strongly the year rings show. 0.62 (version 1) looked like stripes and drew the eye away
+// from the pieces. A trace of them must stay, or the wood looks like plastic.
+const WOOD_RINGS = 0.09;
+
 const NOISE = /* glsl */`
-  uniform vec3 uA, uB, uC, uD, uShift; uniform float uKind, uMode;
-  varying vec3 vSolid;
+  #define WOOD_RINGS ${WOOD_RINGS.toFixed(3)}
+  uniform vec3 uA, uB, uC, uD, uShift; uniform float uKind, uMode, uTip;
+  varying vec3 vSolid; varying float vShade;
   float h31(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float vnoise(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -43,7 +57,7 @@ const NOISE = /* glsl */`
     float r = length(p.xz + vec2(1.9, 1.1) + .22 * vec2(vnoise(q * 2.3), vnoise(q * 2.3 + 9.))) * 8.5 + .8 * vnoise(q * 3.);
     float ring = fract(r); ring = smoothstep(.05, .82, ring) * (1. - smoothstep(.86, 1., ring));
     float fibre = vnoise(vec3(p.x * 60., p.y * 3.2, p.z * 60.)), pore = smoothstep(.72, .95, vnoise(vec3(p.x * 95., p.y * 7., p.z * 95.)));
-    return clamp(ring * .62 + fibre * .30 + pore * .22 - .06, 0., 1.);
+    return clamp(ring * WOOD_RINGS + fibre * .20 + pore * .10 - .02, 0., 1.);
   }
   float marble(vec3 p) {
     float w = fbm(p * 1.7) * 3.4, v = abs(sin(dot(p, vec3(1.5, 1.1, 1.9)) * 1.5 + w * 2.1));
@@ -56,7 +70,7 @@ const NOISE = /* glsl */`
 // uMode 0: a piece. 1: the 64 squares. 2: the frame.
 const COLOUR = /* glsl */`
   vec3 tone; vec3 s = vSolid;
-  if (uMode < .5) tone = solid(s * 1.25 + uShift, uA, uB);
+  if (uMode < .5) tone = s.y > uTip ? solid(s * 1.25 + uShift, uC, uD) : solid(s * 1.25 + uShift, uA, uB);
   else if (uMode < 1.5) {
     vec2 cell = floor(s.xz), in1 = fract(s.xz) - .5;
     float odd = mod(cell.x + cell.y, 2.), id = h31(vec3(cell, 3.)) * 40.;
@@ -74,26 +88,30 @@ const COLOUR = /* glsl */`
     tone *= 1. - .4 * smoothstep(.012, .0, m - n);
     if (s.y > -.01) tone = mix(tone, uC, smoothstep(4.035, 4.045, m) * (1. - smoothstep(4.075, 4.085, m)));
   }
-  diffuseColor.rgb *= tone;
+  diffuseColor.rgb *= tone * mix(.10, 1., vShade);
 `;
 
-function solidMaterial(set, mode, colours, shift = 0) {
+function solidMaterial(set, mode, colours, shift = 0, tip = 99) {
   const m = new THREE.MeshPhysicalMaterial({ roughness: set.rough, clearcoat: set.gloss, clearcoatRoughness: 0.22, envMapIntensity: 1 });
   const c = colours.map((x) => new THREE.Color(x)), pad = new THREE.Color('#000');
   const u = { uA: { value: c[0] }, uB: { value: c[1] }, uC: { value: c[2] ?? pad }, uD: { value: c[3] ?? pad },
-    uShift: { value: new THREE.Vector3(shift * 1.31, shift * 2.17, shift * 0.73) }, uKind: { value: set.kind }, uMode: { value: mode } };
+    uShift: { value: new THREE.Vector3(shift * 1.31, shift * 2.17, shift * 0.73) }, uKind: { value: set.kind }, uMode: { value: mode }, uTip: { value: tip } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSolid;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSolid = position;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aShade; varying vec3 vSolid; varying float vShade;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSolid = position; vShade = ${mode ? '1.' : 'aShade'};`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + COLOUR);
   };
-  m.customProgramCacheKey = () => 'solid';   // one shader program for all of them
+  m.customProgramCacheKey = () => (mode ? 'solid-board' : 'solid-piece');   // two shader programs for everything
   return m;
 }
 
 /** Each piece gets its own `seed`, so that no two pieces show the same grain. */
-export const pieceMaterial = (set, side, seed) => solidMaterial(set, 0, side === 'w' ? set.white : set.black, seed);
+export function pieceMaterial(set, side, seed, type) {
+  const own = side === 'w' ? set.white : set.black, others = side === 'w' ? set.black : set.white;
+  // Only the bishop has a tip in the colour of the other side, as in some classic wooden sets.
+  return solidMaterial(set, 0, [...own, ...others], seed, type === 'b' ? BISHOP_TIP : 99);
+}
 export const squaresMaterial = (set) => solidMaterial(set, 1, [...set.light, ...set.dark]);
 export const frameMaterial = (set) => solidMaterial(set, 2, [...set.frame, set.line]);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Chessboard for two</title>
-<meta name="claude:search" content="A chessboard for two people who play on one phone or tablet. They drag or tap realistic 3D wooden or marble Staunton pieces on a wooden board, with a chess clock, time controls, player names, take back, and a list of past games. A tabletop chess set and digital chess clock on a deep teal table.">
+<meta name="claude:search" content="A chessboard for two people who play on one phone or tablet. They drag or tap realistic 3D Staunton pieces in wood, green marble or red marble, with a chess clock, time controls, player names, take back, replay of past games, a page of results for each player and a backup file. A tabletop chess set and digital chess clock on a deep teal table.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
@@ -38,10 +38,19 @@
     <button type="button" id="do-view"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>View</button>
   </nav>
 
+  <nav id="replay" aria-label="Replay">
+    <button type="button" id="r-first"><svg viewBox="0 0 24 24"><path d="M6 6v12M18 6l-8 6 8 6Z"/></svg>Start</button>
+    <button type="button" id="r-back"><svg viewBox="0 0 24 24"><path d="M15 5.5 8 12l7 6.5"/></svg>Back</button>
+    <button type="button" id="r-play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5Z"/></svg><span>Play</span></button>
+    <button type="button" id="r-next"><svg viewBox="0 0 24 24"><path d="m9 5.5 7 6.5-7 6.5"/></svg>Next</button>
+    <button type="button" id="r-last"><svg viewBox="0 0 24 24"><path d="M18 6v12M6 6l8 6-8 6Z"/></svg>End</button>
+    <button type="button" id="r-close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>Close</button>
+  </nav>
+
   <ol class="moves" id="moves-side" aria-label="Moves"></ol>
 </main>
 
-<p id="toast" role="status"></p>
+<p id="toast" role="status" popover="manual"></p>
 
 <!-- Players and clock -->
 <dialog id="dlg-new" aria-labelledby="h-new">
@@ -66,7 +75,9 @@
 <!-- The game on the board, and past games -->
 <dialog id="dlg-game" aria-labelledby="h-game">
   <form method="dialog">
-    <header><h2 id="h-game">This game</h2><button class="x" value="close" aria-label="Close">&times;</button></header>
+    <header><h2 id="h-game">Game</h2><button class="x" value="close" aria-label="Close">&times;</button></header>
+    <div class="chips three" id="tabs"></div>
+    <section id="tab-now">
     <ol class="moves" id="moves-sheet" aria-label="Moves"></ol>
     <div class="row">
       <button type="button" id="resign-w">White resigns</button>
@@ -74,9 +85,18 @@
       <button type="button" id="draw">Agree on a draw</button>
       <button type="button" id="copy">Copy the moves (PGN)</button>
     </div>
-    <h2>Past games</h2>
+    </section>
+    <section id="tab-past">
     <ul id="games"></ul>
-    <div class="row"><button type="button" id="forget">Delete the past games</button></div>
+    <div class="row">
+      <button type="button" id="save-file">Save backup</button>
+      <button type="button" id="load-file">Load backup</button>
+      <button type="button" id="forget">Delete the past games</button>
+    </div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <p class="quiet">A backup is a file with your past games. Load it on another device, or here if the browser deletes them.</p>
+    </section>
+    <section id="tab-people"><div id="players"></div></section>
   </form>
 </dialog>
 
@@ -85,10 +105,10 @@
   <form method="dialog">
     <header><h2 id="h-view">View</h2><button class="x" value="close" aria-label="Close">&times;</button></header>
     <label class="slide" for="tilt">Camera angle <output id="tilt-out"></output><input type="range" id="tilt" min="40" max="90" step="1"></label>
+    <label class="slide" for="volume">Volume <output id="volume-out"></output><input type="range" id="volume" min="0" max="100" step="5"></label>
     <fieldset><legend>Pieces and board</legend><div class="chips" id="sets"></div></fieldset>
     <fieldset><legend>Where do the players sit?</legend><div class="chips tall" id="seats"></div></fieldset>
     <label class="tick"><input type="checkbox" id="hints">Show the legal moves</label>
-    <label class="tick"><input type="checkbox" id="sound">Sounds</label>
     <label class="tick"><input type="checkbox" id="awake">Keep the screen on while the clock runs</label>
     <div class="row"><button type="button" id="full">Full screen</button></div>
     <p class="quiet" id="version"></p>
@@ -101,7 +121,7 @@
   <form method="dialog">
     <h2 id="h-end"></h2><p id="end-why"></p><p id="end-tally"></p>
     <button type="button" class="main" id="rematch">Rematch with swapped colours</button>
-    <div class="row"><button type="button" id="end-new">Change players or clock</button><button value="close">Look at the board</button></div>
+    <div class="row"><button type="button" id="end-replay">Replay this game</button><button type="button" id="end-new">Change players or clock</button><button value="close">Look at the board</button></div>
   </form>
 </dialog>
 

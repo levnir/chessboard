@@ -9,7 +9,7 @@ import * as sound from './sound.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-27 19:05:35 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 04:20:59 UTC';                    // date and time of the build, UTC
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
 const SEATS = [
   ['face', 'Face to face', 'The device lies between them'],
@@ -21,11 +21,15 @@ const SAVE_EVERY_MS = 3000;                       // while a clock runs, so that
 const END_DELAY_MS = 900;                         // let the last move land before the result covers it
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 const COLOUR = { w: 'White', b: 'Black' };
+const REPLAY_MS = 1300;                          // time for each move while a replay plays by itself
+const LISTED = 100;                              // past games in the list; the player pages count all of them
 
 const $ = (id) => document.getElementById(id);
 const other = (s) => (s === 'w' ? 'b' : 'w');
 const store = memory.load(window.claude?.hot?.data);
-const chess = new Chess();
+const chess = new Chess();                       // the game on the board
+let replay = null;                               // a past game on the board: { g, chess, moves, i, timer }
+const onBoard = () => replay?.chess ?? chess;
 
 // ---------------------------------------------------------------- the game
 // store.game: { moves: [{from, to, promotion}], times: [clock before each move], left: {w, b},
@@ -117,9 +121,11 @@ function pause(on = !game().paused) {
 
 function pgn() {
   const d = new Date(), two = (n) => String(n).padStart(2, '0'), g = game();
+  // A quote or a bracket inside a name would end the PGN line too early, and no program could read it.
+  const tag = (t) => t.replace(/["\\]/g, "'").replace(/\[/g, '(').replace(/\]/g, ')');
   chess.setHeader('Event', 'Casual game'); chess.setHeader('Site', '?'); chess.setHeader('Round', '-');
   chess.setHeader('Date', `${d.getFullYear()}.${two(d.getMonth() + 1)}.${two(d.getDate())}`);
-  chess.setHeader('White', name('w')); chess.setHeader('Black', name('b'));
+  chess.setHeader('White', tag(name('w'))); chess.setHeader('Black', tag(name('b')));
   chess.setHeader('Result', g.over?.result ?? '*');
   chess.setHeader('TimeControl', g.time.base ? `${g.time.base}+${g.time.inc}` : '-');
   return chess.pgn();
@@ -148,7 +154,7 @@ const view = createView($('board'), $('slot'), {
   pick(square) {
     sound.wake();
     const g = game();
-    if (g.over) return false;
+    if (g.over || replay) return false;
     if (g.paused) { toast('The clock is paused'); return false; }
     if (selected && square && targets(selected).some((m) => m.to === square)) { attempt(selected, square); return false; }
     const p = square && chess.get(square);
@@ -176,11 +182,11 @@ function attempt(from, to) {
 }
 function show(options) {
   const map = new Map();
-  for (const p of chess.board().flat()) if (p) map.set(p.square, p.color + p.type);
+  for (const p of onBoard().board().flat()) if (p) map.set(p.square, p.color + p.type);
   view.show(map, options);
 }
 function marks() {
-  const last = game().moves.at(-1);
+  const chess = onBoard(), last = replay ? replay.moves[replay.i - 1] : game().moves.at(-1);
   view.setMarks({
     last: last ? [last.from, last.to] : [], selected, hover: null,
     targets: selected && store.view.hints ? targets(selected).map((m) => ({ to: m.to, capture: Boolean(m.captured) })) : [],
@@ -190,7 +196,8 @@ function marks() {
 
 /** Turn the view to the player who moves, as the "Where do the players sit?" setting says. */
 function lean(animate = true) {
-  const { seat, tilt } = store.view, black = chess.turn() === 'b' && !game().over;
+  // A replay has one spectator, so the board then stands still.
+  const { tilt } = store.view, seat = replay ? 'side' : store.view.seat, black = chess.turn() === 'b' && !game().over;
   if (seat === 'face') view.look({ tilt: black ? 180 - tilt : tilt, yaw: 0 }, animate);
   else view.look({ tilt, yaw: seat === 'pass' && black ? 180 : 0 }, animate);
   const bottom = seat === 'pass' && black ? 'b' : 'w';
@@ -207,29 +214,33 @@ function onTick() {
 }
 const shown = {};
 function drawTime(s, ms) {
-  const el = $('player-' + s).querySelector('.time'), text = timed() ? clockText(ms) : 'No clock';
-  $('player-' + s).classList.toggle('short', timed() && ms < SHORT_MS && !game().over);
+  // In a replay, the points of the game stand in the place of the time.
+  const clocked = timed() || replay, points = replay && { '1-0': '10', '0-1': '01', '1/2-1/2': '½½' }[replay.g.result]['wb'.indexOf(s)];
+  const el = $('player-' + s).querySelector('.time'), text = replay ? points : timed() ? clockText(ms) : 'No clock';
+  $('player-' + s).classList.toggle('short', !replay && timed() && ms < SHORT_MS && !game().over);
   if (shown[s] === text) return;
   shown[s] = text;
-  el.classList.toggle('none', !timed());
-  if (!timed()) { el.textContent = text; return; }
+  el.classList.toggle('none', !clocked);
+  if (!clocked) { el.textContent = text; return; }
   // The width of the text sets the size of the digits, so keep the size steady: count at least 5 signs.
   el.style.setProperty('--len', Math.max(4.6, text.replace(/[:.]/g, '').length + text.replace(/[^:.]/g, '').length * 0.5));
-  el.innerHTML = [...text].map((c) => `<i${/\d/.test(c) ? '' : ' class="p"'}>${c}</i>`).join('');
+  el.innerHTML = [...text].map((c) => `<i${/[\d½]/.test(c) ? '' : ' class="p"'}>${c}</i>`).join('');
 }
 
 function refresh() {
-  const g = game(), turn = chess.turn(), h = chess.history({ verbose: true }), t = tally();
-  document.body.dataset.seat = store.view.seat; document.body.dataset.turn = g.over ? 'w' : turn;
+  const g = game(), t = replay ? null : tally(), all = replay ? replay.moves : chess.history({ verbose: true });
+  const ply = replay ? replay.i : all.length, h = all.slice(0, ply), turn = onBoard().turn(), last = h.at(-1);
+  document.body.classList.toggle('replaying', Boolean(replay));
+  document.body.dataset.seat = replay ? 'side' : store.view.seat; document.body.dataset.turn = g.over || replay ? 'w' : turn;
   const taken = { w: [], b: [] };
   for (const m of h) if (m.captured) taken[m.color].push(m.captured);
   const sum = (s) => taken[s].reduce((n, p) => n + VALUE[p], 0) + h.reduce((n, m) => n + (m.color === s && m.promotion ? VALUE[m.promotion] - 1 : 0), 0);
   for (const s of 'wb') {
     const el = $('player-' + s), q = (c) => el.querySelector(c), lead = sum(s) - sum(other(s));
-    el.classList.toggle('turn', !g.over && turn === s);
-    q('.name').textContent = name(s); q('.score').textContent = t ? half(t[s]) : '';
+    el.classList.toggle('turn', replay ? last?.color === s : !g.over && turn === s);
+    q('.name').textContent = replay ? replay.g[s] : name(s); q('.score').textContent = t ? half(t[s]) : '';
     q('.who img').src = thumbs[s + 'K'] ?? '';
-    q('.note').textContent = g.over ? (g.over.result === '1/2-1/2' ? 'Draw' : (g.over.result === '1-0') === (s === 'w') ? 'Winner' : '')
+    q('.note').textContent = replay ? (last?.color === s ? `${Math.ceil(ply / 2)}. ${last.san}` : '') : g.over ? (g.over.result === '1/2-1/2' ? 'Draw' : (g.over.result === '1-0') === (s === 'w') ? 'Winner' : '')
       : turn !== s ? '' : g.paused ? 'Paused' : chess.inCheck() ? 'Check' : !g.moves.length && timed() ? 'Your move starts the clock' : 'Your move';
     const order = 'qrbnp', row = q('.taken'); row.replaceChildren();
     taken[s].sort((a, b) => order.indexOf(a) - order.indexOf(b)).forEach((p) => { const i = new Image(); i.src = thumbs[other(s) + p.toUpperCase()] ?? ''; i.alt = p; row.append(i); });
@@ -244,22 +255,36 @@ function refresh() {
   $('start').textContent = g.moves.length && !g.over ? 'End this game and start a new one' : 'Start a new game';
   for (const id of ['moves-side', 'moves-sheet']) {
     const rows = [];
-    for (let i = 0; i < h.length; i += 2) {
+    for (let i = 0; i < all.length; i += 2) {
       const li = document.createElement('li');
-      for (const x of [i / 2 + 1 + '.', h[i].san, h[i + 1]?.san ?? '']) { const c = document.createElement('span'); c.textContent = x; li.append(c); }
+      [i / 2 + 1 + '.', all[i].san, all[i + 1]?.san ?? ''].forEach((x, k) => {
+        const c = document.createElement('span'); c.textContent = x;
+        if (k) { c.dataset.ply = i + k; c.classList.toggle('now', i + k === ply); }
+        li.append(c);
+      });
       rows.push(li);
     }
-    $(id).replaceChildren(...rows); $(id).scrollTop = 1e6;
+    $(id).replaceChildren(...rows);
+    const row = $(id).querySelector('.now')?.parentElement;
+    if (row) $(id).scrollTop = row.offsetTop - $(id).offsetTop - $(id).clientHeight + row.offsetHeight * 2;
   }
   $('tally').textContent = t ? `Score so far: ${tallyText()}` : '';
-  $('games').replaceChildren(...store.games.slice(0, 30).map((x) => {
+  if (replay) { $('r-play').querySelector('span').textContent = replay.timer ? 'Stop' : 'Play'; $('r-play').querySelector('path').setAttribute('d', replay.timer ? 'M9 5v14M15 5v14' : 'M8 5.5v13l10.5-6.5Z');
+    $('r-first').disabled = $('r-back').disabled = !ply; $('r-next').disabled = $('r-last').disabled = $('r-play').disabled = ply === all.length; }
+  keep();
+}
+
+/** The lists in the Game sheet. They change only when a game ends, so not after each move. */
+function lists() {
+  $('games').replaceChildren(...store.games.slice(0, LISTED).map((x) => {
     const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'), c = document.createElement('small');
     a.textContent = `${iso(x.w)} – ${iso(x.b)}`; b.textContent = x.result.replace(/1\/2/g, '½').replace('-', ' : ');
     c.textContent = `${new Date(x.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}, ${x.time.base ? timeLabel(x.time.base, x.time.inc) : 'no clock'}, ${x.moves} ${x.moves === 1 ? 'move' : 'moves'}. ${x.reason}.`;
-    li.append(a, b, c); return li;
+    const play = document.createElement('button'); play.type = 'button'; play.textContent = 'Replay'; play.onclick = () => { $('dlg-game').close(); startReplay(x); };
+    li.append(a, b, c, play); return li;
   }));
-  $('forget').hidden = !store.games.length;
-  keep();
+  $('forget').hidden = $('save-file').hidden = !store.games.length;
+  $('players').replaceChildren(...players().map(playerPage));
 }
 function keep() {
   const g = game();
@@ -269,7 +294,13 @@ function keep() {
 setInterval(() => clock.side && keep(), SAVE_EVERY_MS);
 
 let toastTimer = 0;
-function toast(text) { $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1800); }
+function toast(text) {
+  const t = $('toast'), black = store.view.seat === 'face' && chess.turn() === 'b' && !replay && !document.querySelector('dialog[open]');
+  t.textContent = text; t.classList.toggle('flip', black);
+  // Hide and show again, so that it lies above a sheet that opened in the meantime.
+  t.hidePopover(); t.showPopover();
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidePopover(), 2200);
+}
 
 // A phone that dims in the middle of a game is a nuisance. Not every browser allows this.
 let lock = null;
@@ -277,13 +308,114 @@ async function stayAwake() { if (!store.view.awake || lock || document.hidden) r
 document.addEventListener('visibilitychange', () => { keep(); if (!document.hidden && clock.side) stayAwake(); });
 addEventListener('pagehide', keep);
 
+// ---------------------------------------------------------------- replay of a past game
+
+function startReplay(g) {
+  const c = new Chess();
+  try { c.loadPgn(g.pgn); } catch { return toast('The moves of this game cannot be read'); }
+  const moves = c.history({ verbose: true });
+  c.reset();
+  if (clock.side) pause(true);              // the game on the board waits
+  selected = null; replay = { g, chess: c, moves, i: 0, timer: 0 };
+  show({}); marks(); refresh(); lean();
+}
+function step(to) {
+  const r = replay; if (!r) return;
+  to = Math.min(r.moves.length, Math.max(0, to));
+  const forward = to === r.i + 1;
+  while (r.i < to) r.chess.move(r.moves[r.i++].san);
+  while (r.i > to) { r.chess.undo(); r.i--; }
+  if (to === r.moves.length) autoplay(false);
+  const m = r.moves[r.i - 1];
+  show(forward ? { moved: m } : {}); marks(); refresh();
+  if (forward) sound.play(m.captured ? 'capture' : 'move');
+}
+function autoplay(on) { const r = replay; clearInterval(r.timer); r.timer = on ? setInterval(() => step(r.i + 1), REPLAY_MS) : 0; }
+function endReplay() { if (!replay) return; autoplay(false); replay = null; show({}); marks(); refresh(); lean(); }
+$('r-first').onclick = () => { autoplay(false); step(0); };
+$('r-back').onclick = () => { autoplay(false); step(replay.i - 1); };
+$('r-next').onclick = () => { autoplay(false); step(replay.i + 1); };
+$('r-last').onclick = () => { autoplay(false); step(Infinity); };
+$('r-play').onclick = () => { autoplay(!replay.timer); refresh(); };
+$('r-close').onclick = endReplay;
+$('moves-side').onclick = (e) => { const p = e.target.dataset.ply; if (replay && p && e.target.textContent) { autoplay(false); step(+p); } };
+addEventListener('keydown', (e) => {
+  if (!replay || document.querySelector('dialog[open]')) return;
+  if (e.key === 'ArrowLeft') $('r-back').click(); else if (e.key === 'ArrowRight') $('r-next').click(); else if (e.key === 'Escape') endReplay();
+});
+
+// ---------------------------------------------------------------- player pages
+
+/** Results of each named player, from all past games. The one with the most games comes first. */
+function players() {
+  const all = new Map(), key = (n) => n.trim().toLowerCase();
+  const page = (n) => { if (!all.has(key(n))) all.set(key(n), { name: n, total: [0, 0, 0], white: [0, 0, 0], black: [0, 0, 0], versus: new Map(), run: 0, best: 0 }); return all.get(key(n)); };
+  for (const g of [...store.games].reverse()) for (const s of 'wb') {
+    const me = g[s], they = g[other(s)];
+    if (me === COLOUR[s]) continue;                                // no name was typed
+    const p = page(me), k = g.result === '1/2-1/2' ? 1 : (g.result === '1-0') === (s === 'w') ? 0 : 2;   // 0 win, 1 draw, 2 loss
+    p.name = me; p.total[k]++; p[s === 'w' ? 'white' : 'black'][k]++;
+    const v = they === COLOUR[other(s)] ? 'A guest without a name' : they;
+    if (!p.versus.has(key(v))) p.versus.set(key(v), [v, [0, 0, 0]]);
+    p.versus.get(key(v))[1][k]++;
+    p.run = k === 0 ? p.run + 1 : 0; p.best = Math.max(p.best, p.run);
+  }
+  return [...all.values()].sort((a, b) => sum3(b.total) - sum3(a.total));
+}
+const sum3 = (a) => a[0] + a[1] + a[2];
+function playerPage(p) {
+  const make = (tag, text, parent) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
+  const n = sum3(p.total), d = make('details'), head = make('summary', undefined, d);
+  make('b', iso(p.name), head);
+  make('span', `${half(p.total[0] + p.total[1] / 2)} of ${n} ${n === 1 ? 'point' : 'points'}`, head);
+  const bar = make('div', undefined, head); bar.className = 'bar';
+  bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', `${p.total[0]} won, ${p.total[1]} drawn, ${p.total[2]} lost`);
+  p.total.forEach((k) => { const i = make('i', undefined, bar); i.style.flex = k; i.hidden = !k; });
+  const table = make('table', undefined, d), row = (cells, tag) => { const tr = make('tr', undefined, table); cells.forEach((c) => make(tag, c, tr)); };
+  row(['', 'Won', 'Drawn', 'Lost'], 'th');
+  row(['All games', ...p.total], 'td');
+  if (sum3(p.white)) row(['With White', ...p.white], 'td');
+  if (sum3(p.black)) row(['With Black', ...p.black], 'td');
+  for (const [who, r] of [...p.versus.values()].sort((a, b) => sum3(b[1]) - sum3(a[1]))) row([`Against ${iso(who)}`, ...r], 'td');
+  if (p.best > 1) make('p', `Longest run of wins: ${p.best}`, d);
+  return d;
+}
+
+// ---------------------------------------------------------------- backup file
+
+// Inside Claude a page cannot start a download by itself, so Claude offers a function for it.
+// On an ordinary web address the function does not exist, and a normal download works.
+const saver = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
+$('save-file').onclick = async () => {
+  const d = new Date(), two = (n) => String(n).padStart(2, '0');
+  const filename = `chessboard-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`, data = memory.toBackup(store);
+  if (saver) {
+    const s = await saver;
+    if (!s) return toast('This view does not allow a download');
+    try { await s.save({ filename, data }); toast('Backup saved'); } catch { toast('The backup was not saved'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+$('load-file').onclick = () => $('file').click();
+$('file').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const { added, same, bad } = memory.addBackup(store, await f.text());
+    lists(); refresh();
+    toast([`${added} ${added === 1 ? 'game' : 'games'} added`, same && `${same} already here`, bad && `${bad} not readable`].filter(Boolean).join(', '));
+  } catch (x) { toast(x.message); }
+};
+
 // ---------------------------------------------------------------- sheets
 
 const timeLabel = (base, inc) => `${base / 60}+${inc}`;
 const chips = (box, group, items, value, choose) => {
   box.replaceChildren(...items.map(([v, label, small]) => {
     const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
-    Object.assign(i, { type: 'radio', name: group, value: v, checked: v === value, id: `${group}-${v}` });
+    Object.assign(i, { type: 'radio', name: group, value: v, checked: v === value, id: `${group}-${v}` + (group === 'tab' ? '-choice' : '') });
     s.textContent = label;
     if (small) { const m = document.createElement('small'); m.textContent = small; s.append(m); }
     i.onchange = () => choose(v); l.append(i, s); return l;
@@ -326,12 +458,19 @@ const swap = () => { store.names = { w: store.names.b, b: store.names.w }; };
 $('swap').onclick = () => { swap(); openNew(); };
 $('start').onclick = () => { $('dlg-new').close(); newGame(); };
 $('rematch').onclick = () => { $('dlg-end').close(); swap(); newGame(); };
+$('end-replay').onclick = () => { $('dlg-end').close(); startReplay(store.games[0]); };
 $('end-new').onclick = () => { $('dlg-end').close(); openNew(); };
 
 $('do-new').onclick = openNew;
 $('do-pause').onclick = () => pause();
 $('do-undo').onclick = undo;
-$('do-game').onclick = () => { refresh(); $('dlg-game').showModal(); $('moves-sheet').scrollTop = 1e6; };
+$('do-game').onclick = () => { lists(); drawTabs(); $('dlg-game').showModal(); refresh(); };
+
+let tab = 'now';
+function drawTabs() {
+  chips($('tabs'), 'tab', [['now', 'Current'], ['past', 'History'], ['people', 'Players']], tab, (v) => { tab = v; drawTabs(); refresh(); $(`tab-${v}-choice`)?.focus(); });
+  for (const t of ['now', 'past', 'people']) $('tab-' + t).hidden = t !== tab;
+}
 $('do-view').onclick = () => ($('dlg-view').open ? $('dlg-view').close() : $('dlg-view').show());
 
 /** A second press within 3 seconds confirms. */
@@ -343,7 +482,7 @@ function twice(id, act) {
 twice('resign-w', () => { $('dlg-game').close(); finish('0-1', `${called('w')} resigns`); });
 twice('resign-b', () => { $('dlg-game').close(); finish('1-0', `${called('b')} resigns`); });
 twice('draw', () => { $('dlg-game').close(); finish('1/2-1/2', 'The players agree on a draw'); });
-twice('forget', () => { store.games = []; refresh(); });
+twice('forget', () => { store.games = []; lists(); refresh(); });
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(pgn()); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'This browser does not allow it'; } setTimeout(() => ($('copy').textContent = 'Copy the moves (PGN)'), 1800); };
 
 function drawView() {
@@ -351,20 +490,29 @@ function drawView() {
   $('tilt').value = v.tilt; $('tilt-out').textContent = v.tilt + '°';
   chips($('sets'), 'set', Object.entries(SETS).map(([k, s]) => [k, s.label]), v.set, (x) => { v.set = x; view.setMaterials(x); pictures(); refresh(); });
   chips($('seats'), 'seat', SEATS, v.seat, (x) => { v.seat = x; refresh(); lean(); });
-  for (const k of ['hints', 'sound', 'awake']) { $(k).checked = v[k]; $(k).onchange = (e) => { v[k] = e.target.checked; sound.setMuted(!v.sound); marks(); keep(); if (!v.awake) lock?.release(); }; }
+  $('volume').value = v.volume; $('volume-out').textContent = v.volume ? v.volume + '%' : 'Off';
+  for (const k of ['hints', 'awake']) { $(k).checked = v[k]; $(k).onchange = (e) => { v[k] = e.target.checked; marks(); keep(); if (!v.awake) lock?.release(); }; }
 }
 $('tilt').oninput = (e) => { store.view.tilt = +e.target.value; $('tilt-out').textContent = store.view.tilt + '°'; lean(false); keep(); };
+$('volume').oninput = (e) => { store.view.volume = +e.target.value; $('volume-out').textContent = store.view.volume ? store.view.volume + '%' : 'Off'; sound.setVolume(store.view.volume / 100); };
+$('volume').onchange = () => { sound.wake(); sound.play('move'); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 2, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 addEventListener('pointerdown', sound.wake);
 
 function pictures() { thumbs = view.thumbnails(); }
 
 // ---------------------------------------------------------------- start
 
-sound.setMuted(!store.view.sound);
+sound.setVolume(store.view.volume / 100);
+if (!SETS[store.view.set]) store.view.set = 'wood';
+// The light on the board follows the theme too. Claude's viewer sets data-theme on the page; on an
+// ordinary web address only the setting of the device counts.
+const dark = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement;
+const light = () => view.setNight(root.dataset.theme ? root.dataset.theme === 'dark' : dark.matches);
+dark.addEventListener('change', light); new MutationObserver(light).observe(root, { attributeFilter: ['data-theme'] }); light();
 if (store.view.set !== 'wood') view.setMaterials(store.view.set);
 pictures(); drawView(); restore();
 $('loading').remove();
@@ -372,4 +520,4 @@ $('loading').remove();
 document.fonts?.load('600 20px "Barlow Semi Condensed"').then(() => view.setMaterials(store.view.set), () => {});
 // A new version of this mock-up reloads the page. This keeps the game even without localStorage.
 window.claude?.hot?.snapshot?.(() => store);
-window.chessboard = { store, chess, view, clock };   // for the tests, and for a look from the console
+window.chessboard = { store, chess, view, clock, get replay() { return replay; } };   // for the tests, and for a look from the console

@@ -11,7 +11,7 @@ A web app: a 3D chessboard with a clock for two people on one device. Plain Java
 - **Do not bring back what the user rejected.** See "Set aside" in `DOCUMENTATION.md`. Final for him: the three boards, the four wood sounds, the three signals, volume 100%, camera angle 60 degrees, "Side by side" first.
 - **Wood is the sound of the pieces only.** No hidden sounds: a "silent" murmur in version 9 was clearly audible on his device.
 - **iPhone and iPad allow sound only after a real tap.** A drag is not enough. The Start and Continue buttons give that tap, so each way into a game must go through them.
-- **The repository is public:** `https://github.com/levnir/chessboard`. No real names, addresses or keys in it, also not in the tests.
+- **The repository is public:** `https://github.com/levnir/chessboard`. No real names, addresses or keys in it, also not in the tests. It has no license, and that is the user's decision.
 - **A push to `main` publishes the app** at `https://levnir.github.io/chessboard/` (GitHub Pages).
 - **Words on the screen** are plain English with British spelling ("colours").
 
@@ -23,8 +23,6 @@ A web app: a 3D chessboard with a clock for two people on one device. Plain Java
 
 ## Open work
 
-Items 1 to 3 (Git history, GitHub, GitHub Pages) are done: see `DOCUMENTATION.md`.
+Nothing is open. The first six items (Git history, GitHub, GitHub Pages, checks on real devices, license, `versions/`) are done: see `DOCUMENTATION.md`.
 
-4. **Checks on real devices at the public address,** one at a time. Done: offline use on the iPhone and the iPad (Chrome), export and import of the games on the iPad, "Sounds in silent mode too" on the iPhone. Open: offline use on Android (open once, switch on flight mode, open again from the bookmark). The button for the import failed once on the iPad and worked later. The cause is not known: see `DOCUMENTATION.md` before version 16.
-5. **A license for the code** of the repository: the user has not decided yet.
-6. `versions/` stays on this machine only (`.gitignore`). The tags are on GitHub, so the user can delete the folders `v1` to `v13`. The listening page `versions/sound-choice-1` is in no tag: he must decide about it first.
+`versions/` is on this machine only (`.gitignore`). `versions/sound-choice-1` stays there by the user's decision. `v1` to `v13` are also tags on GitHub, so he can delete these folders.

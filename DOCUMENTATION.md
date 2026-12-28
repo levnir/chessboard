@@ -166,7 +166,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 ## 2026-12-28: GitHub and the public address
 
-- **Repository:** `https://github.com/levnir/chessboard`, public, with `main` and the tags `v1` to `v13`. It has no license yet.
+- **Repository:** `https://github.com/levnir/chessboard`, public, with `main` and the tags `v1` to `v13`. It has no license (decided later on this day, see "no license for the code").
 - **The app:** `https://levnir.github.io/chessboard/`, from GitHub Pages, branch `main`, folder `/`. The empty file `.nojekyll` tells GitHub to publish the files as they are. Each push to `main` publishes the app again. The first build took less than half a minute.
 - **Check of the address:** the 35 entries of `FILES` and `sw.js` have the same bytes as the local files. The `.js` files arrive as JavaScript, and http leads to https. Not checked yet: a real device.
 - **Check for private data before the push:** all commits carry only the account name and the no-reply address. The one mail address in the files belongs to the author of chess.js and is part of its license text.
@@ -182,7 +182,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 ## 2026-12-28: version 15, one font for the loading text
 
-- **Offline use works on the user's iPhone** (version 14, Chrome, flight mode on, Wi-Fi and mobile data off): the app opens. He also confirmed the clean start of version 14. Not checked yet: Android.
+- **Offline use works on the user's iPhone** (version 14, Chrome, flight mode on, Wi-Fi and mobile data off): the app opens. He also confirmed the clean start of version 14. Not checked yet: Android (it works, see the last entry of this day).
 - **What the user saw on the iPad:** the letters of the loading text changed their size. The cause in the code: `font-display: swap` shows a text in a font of the device until the app's font arrives, and that font is wider. This was not measured on an iPad.
 - **Now `font-display: block`:** a text stays invisible until its font is there, for 3 seconds at most. `index.html` loads the font of the loading text (weight 500, 22 kB) at the very beginning.
 - **Set aside:** the loading text always in a font of the device. It would look different from the rest of the app.
@@ -238,7 +238,26 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **A thin bar at the right edge, the user's idea** (`src/bar.js`): it shows that a part is hidden, how much, and where the player is. All menus have it, and the two lists in the Game menu. An iPhone shows its own bar only during a scroll, and a page cannot change that. Where the browser's bar is always there, the app shows no second one.
 - **Set aside:** an arrow at the lower edge (it covers the content), and a shorter text on the button. The text "End this game and set up a new one" is the only warning before the running game ends.
 - **A trap:** the class name `bar` belongs to the bar of results on the Players page. The new bar first had the same name, and was invisible. Its class is now `scroll-bar`.
-- **Check** in a desktop Chrome: 20 results at five screen sizes, all passed, also the colours of the bar in both themes. Not checked yet: a real iPhone or iPad.
+- **Check** in a desktop Chrome: 20 results at five screen sizes, all passed, also the colours of the bar in both themes.
+- **Check on the user's iPhone, passed:** one pull on the upper card brought version 19, the bar shows in the View menu, the button of "Players and clock" is fully visible, and "Custom" shows its two fields.
+
+## 2026-12-28: the checks on real devices are complete
+
+- **Android:** the user opened version 19 on a Pixel phone in Chrome, with internet and then in flight mode from a bookmark. It works. It was the first time on a real Android device.
+- **All in all, in Chrome at the public address:** offline use on the iPhone, the iPad and the Pixel. Export and import of the games on the iPad. "Sounds in silent mode too" and the pull for a new version on the iPhone.
+- **Still not known:** why the import button did nothing once on the iPad (see the entry before version 16). It did not happen again. If it does, note first whether flight mode is on and whether another file window was open before.
+
+## 2026-12-28: no license for the code
+
+- **Decision of the user:** the repository stays public without a license. Others can read the code, and fork it on GitHub, but they have no permission to use it in their own work.
+- **Set aside:** MIT (it permits copies, also sold ones and closed ones) and GPL-3.0 (changed versions that are distributed must stay open). A license can be added at any time, but copies that people already have keep their permission.
+- **The parts from others** keep their own licenses, see `vendor/` and `assets/`.
+
+## 2026-12-28: the folder `versions/`
+
+- **Decision of the user:** `versions/sound-choice-1` stays where it is, on this machine only. It is the listening page with the signal sounds that he compared, also those that he did not choose. It is in no tag.
+- **Set aside:** a copy in the public repository (the choice is final, so no backup is necessary), and to delete it.
+- **`v1` to `v13`** (31 MB) are the same as the tags on GitHub: 366 files compared, no difference. The user can delete these folders at any time.
 
 ## Ideas for later
 

@@ -26,17 +26,13 @@ export const VOICES = {
 /** Each single sound gets a gain that brings it to this loudness. Without that, two recordings of one set differ by up to 7 dB. */
 const EVEN = 1.9;                                                 // more would distort the sharpest recording at full volume
 const SPEAKER_HZ = 450;                                           // the speaker of a phone gives little below this pitch
-// The speaker of a phone seems to rest when it gets no signal, and to need a moment to come back, so
-// that the first sound after a pause is weak. So each touch starts a very faint murmur, about 66 dB
-// below full level. Nobody hears it, but the speaker is then awake when the piece lands.
-const MURMUR = { seconds: 3, level: 0.0005 };
 const LATE_MS = 300;                                              // a sound that would come later than this stays silent
 const COLD_START_S = 0.12;                                        // the first sound of a visit waits until the output runs
 const LEVEL = 0.62;                                               // highest value of a sound at full volume
 
 const RATE = 44100;
 
-let ctx = null, out = null, volume = 1, murmur = null, murmurEnds = 0;
+let ctx = null, out = null, volume = 1;
 const waves = { board: [], wood: [] }, touches = { board: [], wood: [] }, lastUsed = {}, recorded = {};
 let voice = 'model';
 
@@ -57,21 +53,8 @@ export function wake() {
       while (prepare());                        // normally all of them are ready by now
       for (const kind in waves) touches[kind] = waves[kind].map((y) => { const b = ctx.createBuffer(1, y.length, RATE); b.getChannelData(0).set(y); return { buffer: b, offset: 0, even: evenGain(y, RATE) }; });
     }
-    keepAwake();
     return ctx.state === 'running' ? null : ctx.resume();
   } catch { return null; }
-}
-
-function keepAwake() {
-  if (!volume || ctx.currentTime < murmurEnds - MURMUR.seconds / 2) return;      // off, or fresh enough
-  if (!murmur) {
-    murmur = ctx.createBuffer(1, MURMUR.seconds * RATE, RATE);
-    const d = murmur.getChannelData(0), fade = 0.02 * RATE; let low = 0;
-    // Noise without its high part. The factor 6 gives back what the filter takes away.
-    for (let i = 0; i < d.length; i++) { low += 0.05 * (Math.random() * 2 - 1 - low); d[i] = 6 * low * MURMUR.level * Math.min(1, i / fade, (d.length - i) / fade) * Math.sqrt(3); }
-  }
-  const s = ctx.createBufferSource(); s.buffer = murmur; s.connect(ctx.destination); s.start();
-  murmurEnds = ctx.currentTime + MURMUR.seconds;
 }
 
 /** The gain that makes this sound as loud as all others, measured as the speaker of a phone gives it to the ear. */

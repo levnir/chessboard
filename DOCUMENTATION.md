@@ -100,7 +100,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 - **The first sound after the menu seemed weaker.** Measured in version 8, as a phone speaker gives it to the ear: the app does not send a weaker first sound (first move after the menu 51.7 dB on average, later moves 49.8 dB, five visits). Two other causes:
   - Measured: single sounds of one set differed by 3 to 7 dB, plus 1.4 dB of chance. Now each sound gets its own gain when it loads (`evenGain` in `src/sound.js`). The difference is at most 0.8 dB, and moves in the app lie between 49.7 and 50.3 dB.
-  - Not measured, an assumption: the speaker of an iPhone rests when it gets no signal, and fades in the first sound after a pause. While the user looks at the menu, there is such a pause. Now each touch starts a very faint murmur for 3 seconds (`MURMUR`), so that the speaker is awake when the piece lands. Only the user can check this on the iPhone.
+  - Not measured, an assumption: the speaker of an iPhone rests when it gets no signal, and fades in the first sound after a pause. While the user looks at the menu, there is such a pause. Now each touch starts a very faint murmur for 3 seconds (`MURMUR`), so that the speaker is awake when the piece lands. Only the user can check this on the iPhone. (Removed in version 11: it was audible.)
 - **Defaults:** volume 100% (before: 75%), camera angle 60 degrees (before: 68). At 100%, the highest value of a single sound is 0.95, so nothing distorts.
 - **Boards:** wood, graphite and tournament are final. The user wants no more.
 - **Offline use:** `sw.js` keeps all 31 files on the device after the first visit. Checked in a desktop Chrome with the server stopped: a new tab opens the app, with the game, the font and the sounds. A new version shows at the second opening after its release. The View menu says "Saved on this device" when the copy is complete. This works only at a real https address, so not inside Claude and not for a local file.
@@ -118,6 +118,13 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **The settings menu:** its button says "Done" before the start, because the board already shows each choice.
 - **Set aside:** a "Tap for sound" label (the user does not like it), and a separate start screen (it would hide the board).
 - **Checks** in a desktop Chrome with real touch events and an imitation of the WebKit rule: 34 checks of all ways into a game, 47 of the menus, layout, touch picking, replay, backup, offline use. All passed. Not checked: a real iPhone or iPad.
+
+## 2026-12-28: version 11, after the user's check of version 10
+
+- **Result of the check:** each move has a sound, also the first one by drag. The natural start solves the problem of the missing sound.
+- **White noise after each touch: a fault of versions 9 and 10.** It was the murmur of version 9 (3 seconds of noise at each touch, to keep the speaker of an iPhone awake). It was called inaudible without a check on a device. Recorded in the audio thread: level -66 dB, highest value -53 dB, after each touch, also while a piece is in the hand. The user heard it clearly.
+- **The murmur is gone, without a replacement.** Its reason was only an assumption. The measured cause of the weak first sound, the unequal recordings, stays repaired. Version 11 gives the speaker exactly 0 between the moves.
+- **If a first sound after a pause is weak again:** measure on the device first. Do not add a hidden signal again.
 
 ## Ideas for later
 

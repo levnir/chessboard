@@ -120,6 +120,9 @@ input:not([type=checkbox], [type=range], [type=radio]) { width: 100%; min-height
 .names { display: grid; grid-template-columns: 1fr 44px 1fr; gap: 8px; align-items: end; }
 .names button { height: 46px; border: 0; background: none; padding: 0; color: var(--accent); }
 .custom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; } .custom[hidden] { display: none; }
+/* The main button of a long menu stays at the lower edge, and the content scrolls behind it. */
+.foot { position: sticky; bottom: 0; z-index: 2; display: grid; margin: 0 -20px -20px; padding: 10px 20px 16px; background: var(--sheet); border-top: 1px solid var(--line); }
+#dlg-new { scroll-padding: 72px 0 90px; }   /* title and button: a field that the browser scrolls to must not end up behind them */
 fieldset { margin: 0; padding: 0; border: 0; } legend { padding: 0 0 6px; color: var(--quiet); }
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .chips.tall { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
@@ -137,6 +140,10 @@ fieldset { margin: 0; padding: 0; border: 0; } legend { padding: 0 0 6px; color:
 .row button.sure { background: var(--low); border-color: var(--low); color: var(--low-ink); } .row button:disabled { opacity: .5; }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 40px; } .tick[hidden] { display: none; } .tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
 .slide { grid-template-columns: 1fr auto; } .slide input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
+/* The bar that shows hidden parts, see src/bar.js. In a menu, `pin` holds it in its place. In a list, `scrolls` does. */
+.pin { position: sticky; top: 0; height: 0; z-index: 3; } .scrolls { position: relative; display: grid; } #games.more, #moves-sheet.more { padding-right: 14px; }
+.scroll-bar { position: absolute; right: 5px; width: 5px; border-radius: 3px; background: color-mix(in srgb, var(--line) 45%, transparent); pointer-events: none; } .scroll-bar[hidden] { display: none; } .scrolls > .scroll-bar { right: 0; }
+.scroll-bar i { display: block; border-radius: 3px; background: var(--accent); }
 #moves-sheet { max-height: 26dvh; } #moves-sheet:empty::before { content: "No moves yet."; color: var(--quiet); }
 #games { margin: 0; padding: 0; list-style: none; display: grid; max-height: 46dvh; overflow-y: auto; }
 #games li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }

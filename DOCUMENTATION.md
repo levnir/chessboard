@@ -8,7 +8,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 - `src/scene.js`: 3D view, camera, light, touch input. It does not know the rules.
 - `src/pieces.js`: the six shapes, computed from profile curves (five pieces) and an implicit surface (knight, bishop's head).
 - `src/materials.js`: wood and marble, computed from the position inside the body.
-- `src/sheets.js`: the menus move with a finger. `src/pull.js`: a pull down on the upper card loads the app again. `src/clock.js`, `src/sound.js`: clock and sounds. `src/store.js`: localStorage (`chessboard.v1`) and the backup file.
+- `src/sheets.js`: the menus move with a finger. `src/bar.js`: the bar that shows hidden parts of a menu. `src/pull.js`: a pull down on the upper card loads the app again. `src/clock.js`, `src/sound.js`: clock and sounds. `src/store.js`: localStorage (`chessboard.v1`) and the backup file.
 - `sw.js`: the copy of all files on the device, for offline use. `serve.py`: a small server for the work on the app. `tests/`: the checks.
 - `vendor/`: three.js 0.186.0 (MIT), chess.js 1.4.0 (BSD-2-Clause). `assets/`: the font Barlow Semi Condensed (OFL), and recordings by Kenney and from OpenGameArt (all CC0, see `assets/sounds/LICENSE.txt`).
 
@@ -229,6 +229,16 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Set aside by the user:** a button "Look for a new version" in the View menu.
 - **Check** in a desktop Chrome with simulated touches, 12 results, all passed: a tap on the name, a pawn of Black dragged down, a short pull, a pull and back up, sideways, the lower card, a second finger, a long pull, the game after it, a new version after one pull (2.1 s on this machine), and the app without a server.
 - **Check on the user's iPhone:** the pull works nicely. He noticed that it is not the browser's own pull, and he is content with it.
+
+## 2026-12-28: version 19, nothing hidden in the menus
+
+- **What the user saw on his iPhone:** in "Players and clock", the button that starts a new game was hidden, and nothing showed that the menu can scroll. Measured at 375 x 618: with names and a past game, 31 of the 52 px of the button were visible, and with "Custom" none.
+- **The main button of that menu always stays at the lower edge** (`.foot` in `style.css`), and the content scrolls behind it. A tap on "Custom" scrolls to its two fields.
+- **Fewer times, the user's idea:** 30+0 and 90+30 are gone, and 30+20 stays. The ten times fill four rows of three together with "Custom" and "No clock". A device with one of the old times shows it as "Custom".
+- **A thin bar at the right edge, the user's idea** (`src/bar.js`): it shows that a part is hidden, how much, and where the player is. All menus have it, and the two lists in the Game menu. An iPhone shows its own bar only during a scroll, and a page cannot change that. Where the browser's bar is always there, the app shows no second one.
+- **Set aside:** an arrow at the lower edge (it covers the content), and a shorter text on the button. The text "End this game and set up a new one" is the only warning before the running game ends.
+- **A trap:** the class name `bar` belongs to the bar of results on the Players page. The new bar first had the same name, and was invisible. Its class is now `scroll-bar`.
+- **Check** in a desktop Chrome: 20 results at five screen sizes, all passed, also the colours of the bar in both themes. Not checked yet: a real iPhone or iPad.
 
 ## Ideas for later
 

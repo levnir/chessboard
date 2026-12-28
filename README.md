@@ -6,7 +6,7 @@ A 3D chessboard for two people who play on one device, with a chess clock. It ru
 
 - **Board:** realistic Staunton pieces on wood, graphite or a tournament board. The camera angle is free.
 - **Play:** drag a piece, or tap it and then its new square. The app knows all the rules.
-- **Clock:** twelve common time controls, a custom one, or no clock.
+- **Clock:** ten common time controls, a custom one, or no clock.
 - **Seats:** side by side, face to face, or pass the device.
 - **Sounds:** recorded wood for the pieces, a ticking clock for the last ten seconds, a bell when the time is over.
 - **History:** past games with a review of each move, a page for each player, and a backup file.

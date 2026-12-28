@@ -71,7 +71,7 @@
       <label>Minutes<input id="custom-min" type="number" inputmode="decimal" min="0.5" max="600" step="0.5"></label>
       <label>Seconds for each move<input id="custom-inc" type="number" inputmode="numeric" min="0" max="180" step="1"></label>
     </div>
-    <button type="button" class="main" id="start">Done</button>
+    <div class="foot"><button type="button" class="main" id="start">Done</button></div>
   </form>
 </dialog>
 
@@ -81,7 +81,7 @@
     <header><h2 id="h-game">Game</h2><button class="x" value="close" aria-label="Close">&times;</button></header>
     <div class="chips three" id="tabs"></div>
     <section id="tab-now">
-    <ol class="moves" id="moves-sheet" aria-label="Moves"></ol>
+    <div class="scrolls"><ol class="moves" id="moves-sheet" aria-label="Moves"></ol></div>
     <div class="row">
       <button type="button" id="resign-w">White resigns</button>
       <button type="button" id="resign-b">Black resigns</button>
@@ -91,7 +91,7 @@
     <p class="quiet">PGN is the usual text form of a chess game. You can paste it into a chess program or website to analyse the game.</p>
     </section>
     <section id="tab-past">
-    <ul id="games"></ul>
+    <div class="scrolls"><ul id="games"></ul></div>
     <div class="row">
       <button type="button" id="save-file">Export games</button>
       <button type="button" id="load-file">Import games</button>

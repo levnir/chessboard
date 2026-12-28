@@ -8,11 +8,13 @@ import * as memory from './store.js';
 import * as sound from './sound.js';
 import { makeSheet } from './sheets.js';
 import { makePull } from './pull.js';
+import { makeBar, makeMenuBar } from './bar.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 13:26:48 UTC';                    // date and time of the build, UTC
-const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
+const VERSION = '2026-12-28 14:16:57 UTC';                    // date and time of the build, UTC
+// Ten, so that they fill four rows of three on a phone together with "Custom" and "No clock".
+const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 20]];
 const SEATS = [
   ['side', 'Side by side', 'The board stays as it is'],
   ['face', 'Face to face', 'The device lies between them'],
@@ -484,6 +486,8 @@ function drawTimes() {
     else if (v === 'custom') store.time = { base: store.time.base || 600, inc: store.time.inc, custom: true };
     else { const [b, i] = v.split('+'); store.time = { base: +b * 60, inc: +i }; }
     timeChanged(); drawTimes(); $(`time-${v}`)?.focus();
+    // On a phone, the two fields appear behind the button at the lower edge.
+    if (v === 'custom') $('custom').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
 }
 // Before the start the clocks still follow the choice. A running game keeps its own time.
@@ -561,7 +565,7 @@ $('volume').onchange = () => { hear(); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 18, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 19, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // Offline use, see sw.js. Claude's viewer and a local file refuse it, and the page then works as before.
 // The line in the View menu tells the players before a flight whether the app is on the device.
 navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
@@ -586,6 +590,8 @@ for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) ad
 $('silent-row').hidden = !sound.hasSilentMode();
 
 for (const id of ['dlg-new', 'dlg-game', 'dlg-end']) makeSheet($(id));
+for (const id of ['dlg-new', 'dlg-game', 'dlg-end', 'dlg-view']) makeMenuBar($(id));
+for (const id of ['games', 'moves-sheet']) makeBar($(id), { holder: $(id).parentElement });
 
 // The View menu: the player sets its height, and the whole board moves to the part of the screen
 // that the menu leaves free. So each change of the look is visible at once.

@@ -263,13 +263,23 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 - **They had not run here before,** because the package `playwright` was missing. Versions 14 to 19 were tested with separate scripts that are not in the project, and the user was not told that these checks could not run. The user then installed `playwright` 1.66.1. New rule in `CLAUDE.md`: the checks run before each new version.
 - **Result for version 19 (Chrome 159):** no fault in the app. `check-games.py` and `check-end.py` have no written good result, so they were compared with version 13: only the import messages differ, and that was on purpose (version 16).
-- **`check-silence.py`:** the highest value of a move was between -4 and 0 dB in several runs, also with version 13 (-4 to -2). The sound code did not change since version 13. The likely reason is the choice of one of five recordings by chance. The highest value of all recordings is 0.94 of 1, so nothing is cut off.
+- **`check-silence.py`:** the highest value of a move was between -4 and 0 dB in several runs (later also -5), also with version 13 (-4 to -2). The sound code did not change since version 13. The likely reason is the choice of one of five recordings by chance. The highest value of all recordings is 0.94 of 1, so nothing is cut off.
 - **A fault in the test server, repaired:** it sometimes refused a request at the start of the app. Python lets 5 connections wait, and Windows refuses the next one. Measured: 4 refused requests in one run of the 13 checks, and in a longer test one start that stopped completely. With 128 waiting connections: 0 in the 13 checks, and 0 in 102 starts. `serve.py` has the new number, and the checks use the same server. The public app is not concerned, because GitHub serves it.
 - **Time:** 7 minutes one after another. In parallel 139 s, with the checks of sound and time at most two at once.
+
+## 2026-12-28: version 20, a pawn in the title of the tab
+
+- **What the user wanted:** a sign of the app in the browser tab. Before, the tab showed only the grey globe and "Chessboard for two".
+- **His choice:** the letter U+2659 (outline pawn) at the start of the title. It is the simplest way: no files, no script, and it takes the colour of the title in a dark and a light tab bar. The globe stays beside it, and new bookmarks get the letter in their name.
+- **Set aside, letters:** the solid pawn U+265F, because it is the only chess letter with an emoji form, and an iPad can show it as a dark emoji. The solid knight U+265E was the recommendation of Claude, because it is clearer at this size.
+- **Set aside, a real icon in place of the globe:** the wooden pawn of the app, alone or on green, and a white or black flat pawn that follows the theme. All of them are possible later.
+- **Measured on the user's iPad in Chrome, for a later icon:** a page with a PNG icon (svelte.dev) shows it in the tab. A page with only an SVG icon (vite.dev) shows the globe. So an icon must be a PNG.
+- **Read in the source of Chrome for iOS, not measured:** it ignores `media` at an icon, so a script must choose between two themes. It reads the icons once, when the page loads. It stores the Home Screen icon (`apple-touch-icon`) in the same place as the tab icon, so the tab can show either one.
+- **Check:** all 13 checks passed, with the same results as version 19.
 
 ## Ideas for later
 
 - A message if the start stops, for example because a file did not arrive or the 3D view failed. Now the loading text stays for ever in that case.
 
 - A different time for each player, names of openings, a small tournament for three or more players.
-- An icon and a manifest for the Home Screen. On an iPhone, this also protects the stored games from the seven-day limit (see version 9).
+- An icon and a manifest for the Home Screen (as a PNG, see version 20). On an iPhone, this also protects the stored games from the seven-day limit (see version 9).

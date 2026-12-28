@@ -12,7 +12,7 @@ The checks write their pictures and files to `tests/out/`. Git ignores this fold
 |---|---|---|
 | `check-start.py` | Start, Continue, new game, rematch, reload, another app, and the sound rule of iPhone and iPad | `BAD: 0` |
 | `check-signals.py` | Ticks, bell, two notes | `BAD: 0` |
-| `check-silence.py` | The app sends nothing to the speaker between the sounds | "exactly 0" three times. The move has its highest value between -4 and 0 dB, because the app picks one of five recordings by chance |
+| `check-silence.py` | The app sends nothing to the speaker between the sounds | "exactly 0" three times. The highest value of the move differs from run to run (seen: -5 to 0 dB), because the app picks one of five recordings by chance |
 | `check-loudness.py` | Moves are equally loud, also the first one after the menu | all about 50 |
 | `check-variants.py` | Loudness and highest value of each recording | spread below 1 dB for the phone speaker, highest value below 1 |
 | `check-menus.py` | Grip, height and scrolling of the menus on four screen sizes | each line begins with "ok" |

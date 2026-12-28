@@ -3,7 +3,7 @@
 // A browser allows this only for a real https address (or localhost), not for a file and not for a
 // page inside another page.
 
-const VERSION = '2026-12-28 14:16:57 UTC';      // the same text as in src/main.js: a new text makes the browser fetch all files again
+const VERSION = '2026-12-28 18:57:09 UTC';      // the same text as in src/main.js: a new text makes the browser fetch all files again
 // The scope is the folder of the app. All pages of one GitHub account share one store, so the name needs it.
 const PREFIX = `chessboard ${self.registration.scope} `, STORE = PREFIX + VERSION;
 

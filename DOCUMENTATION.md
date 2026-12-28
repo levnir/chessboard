@@ -40,7 +40,9 @@ A chessboard for two people who play on one device. The entries are in time orde
 - 2026-12-28, version 2, desktop Chrome in the cloud (software graphics), at phone and tablet sizes: moves, drag, checkmate, undo, promotion, time out, reload, replay, player pages, backup (save, delete, load, load twice, wrong file). All passed.
 - 2026-12-28, version 3, the same checks. Also: taps on the foot, middle and head of each movable piece at 55, 68 and 90 degrees (216 of 216 right), each legal move of two positions by two taps (65 of 65), and the layout at eight screen sizes. All passed.
 - 2026-12-28, version 4: the same checks. Also: the first move of a visit starts a sound, by tap and by drag. All passed.
-- Not checked: a real phone or tablet, speed, sounds, offline use, the download inside Claude.
+- 2026-12-28, version 5: the same checks, and the choice of a sound. All passed.
+- On the user's iPhone: the pieces of version 3 are clear, and the sound of version 4 is audible.
+- Not checked: speed, offline use, the download inside Claude.
 
 ## 2026-12-28: version 3, after the user's feedback
 
@@ -60,6 +62,12 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **First sound:** iOS takes the end of a touch as permission for sound, not its start. The page listened only to the start. It now listens to both, and the first move waits until the sound is ready.
 - **Silent mode:** iOS mutes the sounds of a page in silent mode. The View menu has a switch "Sounds in silent mode too", off by default, because a phone in silent mode should be silent. It appears only where the browser has this function (`navigator.audioSession`).
 - **Red marble is gone.** Two sets with a calmer colour replace it, for the user to compare: blue marble and black marble with gold veins. The veins on all marble pieces are weaker (0.4), so the pieces look more solid.
+
+## 2026-12-28: version 5, after the user's feedback
+
+- **Sound:** the user can hear version 4, and the length is right, but the sound is a rough click. Version 5 has three soft sounds to choose from in the View menu: wood (default), marimba, felt. They have a soft start, almost no noise, and pitches in whole-number ratios. Share of the heard energy above 1500 Hz in a capture: version 4 5.3%, version 5 at most 0.6%. A capture is two touches, the second a fourth lower. The user will choose one by ear. The two others can then go.
+- **Sets:** wood and (black) marble stay. The user will not use the green and blue marble, so they are gone.
+- **Game menu:** one line explains PGN.
 
 ## Ideas for later
 

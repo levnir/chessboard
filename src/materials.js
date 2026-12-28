@@ -21,26 +21,8 @@ export const SETS = {
     frame: ['#5a3420', '#341c10'], line: '#d6ac74', letters: '#f0d3a3',
     gloss: 0.55, rough: 0.42,
   },
-  green: {
-    label: 'Green marble',
-    kind: 1,
-    white: ['#f2e8d5', '#c0a679'], black: ['#23634d', '#8dbca4'],
-    cut: { w: '#5d5138', b: '#a9d0bc' },
-    light: ['#b9ab90', '#938160'], dark: ['#6f9686', '#b2ccbf'],
-    frame: ['#123f31', '#6fa389'], line: '#e7dbc3', letters: '#efe4cd',
-    gloss: 0.8, rough: 0.28,
-  },
-  blue: {
-    label: 'Blue marble',
-    kind: 1,
-    white: ['#f2ebdf', '#c2b094'], black: ['#25436b', '#86a5cc'],
-    cut: { w: '#4f4a44', b: '#aec4e0' },
-    light: ['#aba08c', '#857962'], dark: ['#7288a3', '#adbdd0'],
-    frame: ['#16294a', '#6f8bb2'], line: '#e6dccb', letters: '#ece4d6',
-    gloss: 0.8, rough: 0.28,
-  },
-  black: {
-    label: 'Black marble',
+  marble: {
+    label: 'Marble',
     kind: 1,
     white: ['#f3ebdc', '#c6ad82'], black: ['#3b3d40', '#c2a468'],
     cut: { w: '#5b4b35', b: '#c9ae78' },

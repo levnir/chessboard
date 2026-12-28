@@ -9,7 +9,7 @@ import * as sound from './sound.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 05:57:54 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 06:14:40 UTC';                    // date and time of the build, UTC
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
 const SEATS = [
   ['face', 'Face to face', 'The device lies between them'],
@@ -493,10 +493,17 @@ twice('draw', () => { $('dlg-game').close(); finish('1/2-1/2', 'The players agre
 twice('forget', () => { store.games = []; lists(); refresh(); });
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(pgn()); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'This browser does not allow it'; } setTimeout(() => ($('copy').textContent = 'Copy the moves (PGN)'), 1800); };
 
+/** A move, and then a capture, in one of the sounds. */
+let hearing = 0;
+function hear(tone) { sound.setTone(tone); sound.wake(); sound.play('move'); clearTimeout(hearing); hearing = setTimeout(() => sound.play('capture'), 700); }
+
 function drawView() {
   const v = store.view;
   $('tilt').value = v.tilt; $('tilt-out').textContent = v.tilt + '°';
   chips($('sets'), 'set', Object.entries(SETS).map(([k, s]) => [k, s.label]), v.set, (x) => { v.set = x; view.setMaterials(x); pictures(); refresh(); });
+  chips($('tones'), 'tone', Object.entries(sound.TONES).map(([k, t]) => [k, t.label]), v.tone, (x) => { v.tone = x; hear(x); keep(); });
+  // A tap on the sound that is already chosen repeats it, for a comparison.
+  $('tones').onclick = (e) => { if (e.target.value === v.tone && e.target.dataset.again) hear(v.tone); for (const i of $('tones').querySelectorAll('input')) i.dataset.again = i.checked ? 1 : ''; };
   chips($('seats'), 'seat', SEATS, v.seat, (x) => { v.seat = x; refresh(); lean(); });
   $('volume').value = v.volume; $('volume-out').textContent = v.volume ? v.volume + '%' : 'Off';
   for (const k of ['hints', 'awake', 'evenSilent']) { $(k).checked = v[k]; $(k).onchange = (e) => { v[k] = e.target.checked; if (k === 'evenSilent') { sound.playInSilentMode(v[k]); sound.play('move'); } marks(); keep(); if (!v.awake) lock?.release(); }; }
@@ -507,7 +514,7 @@ $('volume').onchange = () => { sound.wake(); sound.play('move'); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 4, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 5, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // iOS counts the end of a touch as the player's permission for sound, not its start.
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, sound.wake, { capture: true, passive: true });
 $('silent-row').hidden = !sound.hasSilentMode();
@@ -516,7 +523,7 @@ function pictures() { thumbs = view.thumbnails(); }
 
 // ---------------------------------------------------------------- start
 
-sound.setVolume(store.view.volume / 100); sound.playInSilentMode(store.view.evenSilent);
+sound.setVolume(store.view.volume / 100); sound.setTone(store.view.tone); sound.playInSilentMode(store.view.evenSilent);
 if (!SETS[store.view.set]) store.view.set = 'wood';
 // The light on the board follows the theme too. Claude's viewer sets data-theme on the page; on an
 // ordinary web address only the setting of the device counts.

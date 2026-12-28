@@ -68,6 +68,8 @@ def own_address():
 class Server(http.server.ThreadingHTTPServer):
     # On Windows, "reuse" would let a second server take the same port without a message.
     allow_reuse_address = sys.platform != "win32"
+    # The browser opens many connections at once at the start. Python lets only 5 wait, and Windows refuses the next one.
+    request_queue_size = 128
 
 
 def main():

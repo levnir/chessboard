@@ -259,6 +259,14 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Set aside:** a copy in the public repository (the choice is final, so no backup is necessary), and to delete it.
 - **`v1` to `v13`** (31 MB) are the same as the tags on GitHub: 366 files compared, no difference. The user can delete these folders at any time.
 
+## 2026-12-28: the 13 checks on this machine
+
+- **They had not run here before,** because the package `playwright` was missing. Versions 14 to 19 were tested with separate scripts that are not in the project, and the user was not told that these checks could not run. The user then installed `playwright` 1.66.1. New rule in `CLAUDE.md`: the checks run before each new version.
+- **Result for version 19 (Chrome 159):** no fault in the app. `check-games.py` and `check-end.py` have no written good result, so they were compared with version 13: only the import messages differ, and that was on purpose (version 16).
+- **`check-silence.py`:** the highest value of a move was between -4 and 0 dB in several runs, also with version 13 (-4 to -2). The sound code did not change since version 13. The likely reason is the choice of one of five recordings by chance. The highest value of all recordings is 0.94 of 1, so nothing is cut off.
+- **A fault in the test server, repaired:** it sometimes refused a request at the start of the app. Python lets 5 connections wait, and Windows refuses the next one. Measured: 4 refused requests in one run of the 13 checks, and in a longer test one start that stopped completely. With 128 waiting connections: 0 in the 13 checks, and 0 in 102 starts. `serve.py` has the new number, and the checks use the same server. The public app is not concerned, because GitHub serves it.
+- **Time:** 7 minutes one after another. In parallel 139 s, with the checks of sound and time at most two at once.
+
 ## Ideas for later
 
 - A message if the start stops, for example because a file did not arrive or the 3D view failed. Now the loading text stays for ever in that case.

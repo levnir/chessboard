@@ -4,7 +4,7 @@ Each check opens the app in Chrome, touches it, and prints one line for each res
 
     python tests/check-start.py
 
-They need Python 3 with the package `playwright`, and Google Chrome. They come from a cloud machine without a graphics card, so some of them wait longer than necessary. They were written fast, one for each question of the user, and are not polished. The player names in them are made up.
+They need Google Chrome, and Python 3 with the packages `playwright`, `pillow` and `numpy` (`python -m pip install playwright pillow numpy`). The command `playwright install` is not necessary. All 13 take about 7 minutes one after another. They come from a cloud machine without a graphics card, so some of them wait longer than necessary. They were written fast, one for each question of the user, and are not polished. The player names in them are made up.
 
 The checks write their pictures and files to `tests/out/`. Git ignores this folder, because each run makes them again.
 
@@ -12,7 +12,7 @@ The checks write their pictures and files to `tests/out/`. Git ignores this fold
 |---|---|---|
 | `check-start.py` | Start, Continue, new game, rematch, reload, another app, and the sound rule of iPhone and iPad | `BAD: 0` |
 | `check-signals.py` | Ticks, bell, two notes | `BAD: 0` |
-| `check-silence.py` | The app sends nothing to the speaker between the sounds | "exactly 0", and about -4 dB for the move |
+| `check-silence.py` | The app sends nothing to the speaker between the sounds | "exactly 0" three times. The move has its highest value between -4 and 0 dB, because the app picks one of five recordings by chance |
 | `check-loudness.py` | Moves are equally loud, also the first one after the menu | all about 50 |
 | `check-variants.py` | Loudness and highest value of each recording | spread below 1 dB for the phone speaker, highest value below 1 |
 | `check-menus.py` | Grip, height and scrolling of the menus on four screen sizes | each line begins with "ok" |

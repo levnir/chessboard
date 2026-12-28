@@ -1,12 +1,12 @@
 # Visit once, stop the server, and open the app again in a new tab. Then a new version: does it arrive?
-import sys,threading,http.server,functools,shutil,os,re,json; pass
+import sys,threading,functools,shutil,os,re,json; pass
 from common import browser,sync_playwright
-from common import ROOT as SRC, Files
+from common import ROOT as SRC, Files, Server
 Files.offline=True; W='out/site'; PARTS=('index.html','style.css','sw.js','src','vendor','assets')
 for x in PARTS:
     shutil.copytree(f'{SRC}/{x}',f'{W}/chess/{x}',dirs_exist_ok=True) if os.path.isdir(f'{SRC}/{x}') else (os.makedirs(f'{W}/chess',exist_ok=True),shutil.copy(f'{SRC}/{x}',f'{W}/chess/{x}'))
 def start(port=0):
-    s=http.server.ThreadingHTTPServer(('127.0.0.1',port),functools.partial(Files,directory=W)); threading.Thread(target=s.serve_forever,daemon=True).start(); return s
+    s=Server(('127.0.0.1',port),functools.partial(Files,directory=W)); threading.Thread(target=s.serve_forever,daemon=True).start(); return s
 sw=open(SRC+'/sw.js',encoding='utf-8').read(); m=open(SRC+'/src/main.js',encoding='utf-8').read(); V=re.search(r"VERSION = '(.*?)'",sw)[1]; print('same version text in both files:',V==re.search(r"VERSION = '(.*?)'",m)[1])
 s=start(); port=s.server_address[1]; U=f'http://127.0.0.1:{port}/chess/'
 with sync_playwright() as p:

@@ -5,7 +5,6 @@ ROOT=<folder>  checks another version, for example versions/v9 (default: the pro
 SOFT=1         draws without the graphics card, as in the cloud: slow, but the same everywhere
 """
 import functools
-import http.server
 import os
 import sys
 import threading
@@ -16,7 +15,7 @@ ROOT = str(Path(os.environ.get("ROOT", HERE.parent)).resolve())
 os.chdir(HERE)                                    # the checks write their pictures to out/
 os.makedirs("out", exist_ok=True)
 sys.path.insert(0, str(HERE.parent))
-from serve import Files                           # noqa: E402
+from serve import Files, Server                   # noqa: E402
 
 from playwright.sync_api import sync_playwright   # noqa: E402,F401
 
@@ -39,7 +38,7 @@ class Checked(Files):
 
 
 def serve(directory=ROOT, port=0, handler=Checked):
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(handler, directory=str(directory)))
+    server = Server(("127.0.0.1", port), functools.partial(handler, directory=str(directory)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     serve.last = server
     return server.server_port

@@ -7,6 +7,7 @@ A web app: a 3D chessboard with a clock for two people on one device. Plain Java
 - **Work in rounds.** The user tries the app on his iPhone and iPad and gives feedback. Each round makes one new version. He decides by looking and listening, so show him something to try instead of a long description.
 - **Never lose an earlier version.** Each version is one commit with a tag (`v14`, `v15`, ...). The tags are on GitHub. Never move or delete one.
 - **A new version changes three places:** the version text in `sw.js` and in `src/main.js` (the same UTC time in both, or players keep old files), and the number in "Version 19, ..." in `src/main.js`. Then add an entry to `DOCUMENTATION.md`.
+- **Run the 13 checks before each new version** (`tests/README.md`). If they cannot run, say so and ask, and do not replace them silently. If a change of the app makes a check outdated, change the check in the same version.
 - **A new file** must also go into the list `FILES` in `sw.js`, or the app fails offline.
 - **Do not bring back what the user rejected.** See "Set aside" in `DOCUMENTATION.md`. Final for him: the three boards, the four wood sounds, the three signals, volume 100%, camera angle 60 degrees, "Side by side" first.
 - **Wood is the sound of the pieces only.** No hidden sounds: a "silent" murmur in version 9 was clearly audible on his device.

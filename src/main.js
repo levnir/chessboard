@@ -10,7 +10,7 @@ import { makeSheet } from './sheets.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 11:58:42 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 12:41:21 UTC';                    // date and time of the build, UTC
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
 const SEATS = [
   ['side', 'Side by side', 'The board stays as it is'],
@@ -25,6 +25,7 @@ const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 const COLOUR = { w: 'White', b: 'Black' };
 const REPLAY_MS = 1300;                          // time for each move while a replay plays by itself
 const CLEARLY = 0.08;                            // in squares: how much nearer an own piece must be than the goal of a move
+const TOAST_MS = 2200, IMPORT_TOAST_MS = 5000;    // how long a message stays; the one after an import is longer to read
 const LISTED = 100;                              // past games in the list; the player pages count all of them
 
 const $ = (id) => document.getElementById(id);
@@ -315,7 +316,8 @@ function lists() {
     const play = document.createElement('button'); play.type = 'button'; play.textContent = 'Review'; play.onclick = () => { $('dlg-game').close(); startReplay(x); };
     li.append(a, b, c, play); return li;
   }));
-  $('forget').hidden = $('save-file').hidden = !store.games.length;
+  // Without games, the export stays visible but grey: a player who looks for it must see that it exists.
+  $('save-file').disabled = $('forget').hidden = !store.games.length;
   $('players').replaceChildren(...players().map(playerPage));
 }
 function keep() {
@@ -326,12 +328,12 @@ function keep() {
 setInterval(() => clock.side && keep(), SAVE_EVERY_MS);
 
 let toastTimer = 0;
-function toast(text) {
+function toast(text, ms = TOAST_MS) {
   const t = $('toast'), black = store.view.seat === 'face' && chess.turn() === 'b' && !replay && !document.querySelector('dialog[open]');
   t.textContent = text; t.classList.toggle('flip', black);
   // Hide and show again, so that it lies above a sheet that opened in the meantime.
   t.hidePopover(); t.showPopover();
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidePopover(), 2200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidePopover(), ms);
 }
 
 // A phone that dims in the middle of a game is a nuisance. Not every browser allows this.
@@ -421,6 +423,7 @@ function playerPage(p) {
 }
 
 // ---------------------------------------------------------------- backup file
+// The buttons say "Export" and "Import": "Load" sounds as if the file replaces the games that are here.
 
 // Inside Claude a page cannot start a download by itself, so Claude offers a function for it.
 // On an ordinary web address the function does not exist, and a normal download works.
@@ -437,15 +440,23 @@ $('save-file').onclick = async () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };
+/** The message after an import. If nothing is new, it must not read like a fault. */
+function importText({ added, same, bad }) {
+  const games = (n) => `${n} ${n === 1 ? 'game' : 'games'}`;
+  const first = added ? `${games(added)} imported`
+    : same ? `Nothing to import: the ${same === 1 ? 'game in this file is' : `${same} games in this file are`} already in the history`
+    : bad ? 'No games imported' : 'This file contains no games';
+  return [first, added && same && `The other ${same === 1 ? 'one was' : `${same} were`} already in the history`, bad && `${games(bad)} could not be read`].filter(Boolean).join('. ');
+}
 $('load-file').onclick = () => $('file').click();
 $('file').onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   try {
-    const { added, same, bad } = memory.addBackup(store, await f.text());
+    const result = memory.addBackup(store, await f.text());
     lists(); refresh();
-    toast([`${added} ${added === 1 ? 'game' : 'games'} added`, same && `${same} already here`, bad && `${bad} not readable`].filter(Boolean).join(', '));
-  } catch (x) { toast(x.message); }
+    toast(importText(result), IMPORT_TOAST_MS);
+  } catch (x) { toast(x.message, IMPORT_TOAST_MS); }
 };
 
 // ---------------------------------------------------------------- sheets
@@ -548,7 +559,7 @@ $('volume').onchange = () => { hear(); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 15, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 16, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // Offline use, see sw.js. Claude's viewer and a local file refuse it, and the page then works as before.
 // The line in the View menu tells the players before a flight whether the app is on the device.
 navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {

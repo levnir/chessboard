@@ -198,7 +198,18 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Measured:** in a desktop Chrome, a simulated tap on the button opens the window. So the fault is not in the logic of the page alone.
 - **The cause is not known.** Four WebKit reports were read (58208, 277884, 234566, 220182). None describes this case.
 - **Next:** the user presses the six buttons of `tests/file-window.html` on the iPad. Each one opens the window in a different way: as now, without the filter for `.json`, with a transparent field, with the finger on the field itself, with the sound of the app, and outside a menu. In a desktop Chrome, all six work.
-- **Also seen:** "Save backup" is hidden while the history is empty, and the menu does not say why. An idea: show it grey, with one line that explains it. The user has not decided.
+- **Results on the iPad:** all six buttons of the test page respond. After that, "Load backup" in the app opened the window too, both before the start of a game and with a running clock. In a desktop Chrome, it also works with a running clock. So the first failure was temporary, and its cause is still not known. Nothing in the app was changed for it.
+- **Not tested yet:** the same press in flight mode. The failure came soon after the offline check, so flight mode was perhaps still on (an assumption).
+- **Also seen:** "Save backup" is hidden while the history is empty, and the menu does not say why. An idea: show it grey, with one line that explains it. The user has not decided (he did: see version 16).
+
+## 2026-12-28: version 16, "Export games" and "Import games"
+
+- **The backup works on the user's iPad** (version 15, Chrome): he saved the file and loaded it again. The message was "0 games added, 2 already here". That was right, but he read it as a fault.
+- **New names, the user's idea:** "Export games" and "Import games" instead of "Save backup" and "Load backup". "Load" sounds as if the file replaces the games, and an import only adds. The word "backup" stays in the explanation below the buttons. The ids in the code keep their old names (`save-file`, `load-file`).
+- **New messages after an import,** for example "Nothing to import: the 2 games in this file are already in the history". They stay for 5 seconds. Other messages stay for 2.2 seconds, as before.
+- **"Export games" is always visible,** but grey while the history is empty. Before, it was hidden, and the user looked for it in vain. "Delete the past games" stays hidden in that case.
+- **The file is the same as before:** its name, its format and its content. Older files still work.
+- **Check** in a desktop Chrome with real presses on the buttons, at phone size: export, and an import of seven files (nothing new with one and with two games, some new, all new, one game not readable, no games, not a backup). All messages and the number of games were right. Not checked yet: version 16 on a real device.
 
 ## Ideas for later
 

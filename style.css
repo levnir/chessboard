@@ -142,7 +142,7 @@ fieldset { margin: 0; padding: 0; border: 0; } legend { padding: 0 0 6px; color:
 #games li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
 #games li:first-child { border-top: 0; } #games small { grid-column: 1 / 3; grid-row: 2; color: var(--quiet); font-size: 14px; line-height: 1.25; }
 #games button { grid-column: 3; grid-row: 1 / 3; min-height: 44px; padding: 4px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: none; }
-#games:empty::before { content: "Finished games appear here."; color: var(--quiet); }
+#games:empty::before { content: "Finished games appear here. Then you can export them."; color: var(--quiet); }
 #players:empty::before { content: "After a finished game with names, each player gets a page here."; color: var(--quiet); }
 #players details { border-top: 1px solid var(--line); } #players details:first-child { border-top: 0; }
 #players summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; cursor: pointer; list-style: none; } #players summary::-webkit-details-marker { display: none; }

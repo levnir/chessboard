@@ -10,7 +10,7 @@ import { makeSheet } from './sheets.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 10:16:17 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-28 10:31:36 UTC';                    // date and time of the build, UTC
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 0], [1800, 20], [5400, 30]];
 const SEATS = [
   ['side', 'Side by side', 'The board stays as it is'],
@@ -312,7 +312,7 @@ function lists() {
     const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'), c = document.createElement('small');
     a.textContent = `${iso(x.w)} – ${iso(x.b)}`; b.textContent = x.result.replace(/1\/2/g, '½').replace('-', ' : ');
     c.textContent = `${new Date(x.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}, ${x.time.base ? timeLabel(x.time.base, x.time.inc) : 'no clock'}, ${x.moves} ${x.moves === 1 ? 'move' : 'moves'}. ${x.reason}.`;
-    const play = document.createElement('button'); play.type = 'button'; play.textContent = 'Replay'; play.onclick = () => { $('dlg-game').close(); startReplay(x); };
+    const play = document.createElement('button'); play.type = 'button'; play.textContent = 'Review'; play.onclick = () => { $('dlg-game').close(); startReplay(x); };
     li.append(a, b, c, play); return li;
   }));
   $('forget').hidden = $('save-file').hidden = !store.games.length;
@@ -347,6 +347,7 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', keep);
 
 // ---------------------------------------------------------------- replay of a past game
+// The screen says "Review", because "Replay this game" sounds like a rematch.
 
 function startReplay(g) {
   const c = new Chess();
@@ -547,7 +548,7 @@ $('volume').onchange = () => { hear(); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 12, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 13, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // Offline use, see sw.js. Claude's viewer and a local file refuse it, and the page then works as before.
 // The line in the View menu tells the players before a flight whether the app is on the device.
 navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {

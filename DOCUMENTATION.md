@@ -141,6 +141,11 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **License:** all three recordings are CC0. Their pages on OpenGameArt were read, see `assets/sounds/LICENSE.txt`.
 - **Checks** in a desktop Chrome: 9 of the signals, 34 of the ways into a game, replay, backup, offline use (35 files), and silence between the moves. All passed.
 
+## 2026-12-28: version 13, clearer words
+
+- **"Review this game" instead of "Replay this game"** (the user's suggestion): "Replay" sounds like a rematch with the same colours. The button in the history says "Review" too. The code keeps the name `replay`.
+- **"First" and "Last" instead of "Start" and "End"** in the bar of a review, because "Start" begins a real game since version 10.
+
 ## Ideas for later
 
 - A different time for each player, names of openings, a small tournament for three or more players.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Chessboard for two</title>
-<meta name="claude:search" content="A chessboard for two people who play on one phone or tablet. They drag or tap realistic 3D Staunton pieces in wood or marble, with a chess clock, time controls, player names, take back, replay of past games, a page of results for each player and a backup file. A tabletop chess set and digital chess clock on a deep teal table.">
+<meta name="claude:search" content="A chessboard for two people who play on one phone or tablet. They drag or tap realistic 3D Staunton pieces in wood or marble, with a chess clock, time controls, player names, take back, review of past games, a page of results for each player and a backup file. A tabletop chess set and digital chess clock on a deep teal table.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
@@ -38,12 +38,12 @@
     <button type="button" id="do-view"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>View</button>
   </nav>
 
-  <nav id="replay" aria-label="Replay">
-    <button type="button" id="r-first"><svg viewBox="0 0 24 24"><path d="M6 6v12M18 6l-8 6 8 6Z"/></svg>Start</button>
+  <nav id="replay" aria-label="Review">
+    <button type="button" id="r-first"><svg viewBox="0 0 24 24"><path d="M6 6v12M18 6l-8 6 8 6Z"/></svg>First</button>
     <button type="button" id="r-back"><svg viewBox="0 0 24 24"><path d="M15 5.5 8 12l7 6.5"/></svg>Back</button>
     <button type="button" id="r-play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5Z"/></svg><span>Play</span></button>
     <button type="button" id="r-next"><svg viewBox="0 0 24 24"><path d="m9 5.5 7 6.5-7 6.5"/></svg>Next</button>
-    <button type="button" id="r-last"><svg viewBox="0 0 24 24"><path d="M18 6v12M6 6l8 6-8 6Z"/></svg>End</button>
+    <button type="button" id="r-last"><svg viewBox="0 0 24 24"><path d="M18 6v12M6 6l8 6-8 6Z"/></svg>Last</button>
     <button type="button" id="r-close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>Close</button>
   </nav>
 
@@ -125,7 +125,7 @@
   <form method="dialog">
     <h2 id="h-end"></h2><p id="end-why"></p><p id="end-tally"></p>
     <button type="button" class="main" id="rematch">Rematch with swapped colours</button>
-    <div class="row"><button type="button" id="end-replay">Replay this game</button><button type="button" id="end-new">Change players or clock</button><button value="close">Look at the board</button></div>
+    <div class="row"><button type="button" id="end-replay">Review this game</button><button type="button" id="end-new">Change players or clock</button><button value="close">Look at the board</button></div>
   </form>
 </dialog>
 

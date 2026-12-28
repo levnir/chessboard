@@ -9,7 +9,8 @@ A chessboard for two people who play on one device. The entries are in time orde
 - `src/pieces.js`: the six shapes, computed from profile curves (five pieces) and an implicit surface (knight, bishop's head).
 - `src/materials.js`: wood and marble, computed from the position inside the body.
 - `src/sheets.js`: the menus move with a finger. `src/clock.js`, `src/sound.js`: clock and sounds. `src/store.js`: localStorage (`chessboard.v1`) and the backup file.
-- `vendor/`: three.js 0.186.0 (MIT), chess.js 1.4.0 (BSD-2-Clause). `assets/`: the font Barlow Semi Condensed (OFL), and recordings by Kenney (CC0).
+- `sw.js`: the copy of all files on the device, for offline use. `serve.py`: a small server for the work on the app. `tests/`: the checks.
+- `vendor/`: three.js 0.186.0 (MIT), chess.js 1.4.0 (BSD-2-Clause). `assets/`: the font Barlow Semi Condensed (OFL), and recordings by Kenney and from OpenGameArt (all CC0, see `assets/sounds/LICENSE.txt`).
 
 ## 2026-12-27: decisions before version 1
 
@@ -146,7 +147,16 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **"Review this game" instead of "Replay this game"** (the user's suggestion): "Replay" sounds like a rematch with the same colours. The button in the history says "Review" too. The code keeps the name `replay`.
 - **"First" and "Last" instead of "Start" and "End"** in the bar of a review, because "Start" begins a real game since version 10.
 
+## 2026-12-28: the move from the cloud chat to a local machine
+
+- **Why:** the user's machine has Git and his GitHub account, so no link between GitHub and Claude is necessary. It also has a graphics card, and the checks run much faster there.
+- **How:** one folder with version 13 at the top. `versions/` holds versions 1 to 13 and the listening page `sound-choice-1`. Open work is in `CLAUDE.md`.
+- **Versions as Git tags, not as folders.** The user wants to keep each version. A tag does that without 2.5 MB for each copy.
+- **`serve.py`** exists because Python's own server can send `.js` files as plain text on Windows, and because the offline copy shows old files during the work.
+- **The private pages in Claude** ("Chessboard for two" v1 to v13) stay there. They do not follow changes that are made here.
+- **Not confirmed by the user on a real device:** offline use, the backup download outside Claude, "Sounds in silent mode too", "Keep the screen on". Confirmed: pieces, boards, menus, the Start button, the sounds of the moves without noise. About version 12 with the three signals he said "It looks good".
+
 ## Ideas for later
 
 - A different time for each player, names of openings, a small tournament for three or more players.
-- Publish on GitHub Pages, then test offline use in Chrome on the iPhone, the iPad and Android.
+- An icon and a manifest for the Home Screen. On an iPhone, this also protects the stored games from the seven-day limit (see version 9).

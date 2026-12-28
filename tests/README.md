@@ -1,0 +1,23 @@
+# Checks
+
+Each check opens the app in Chrome, touches it, and prints one line for each result. None of them changes the app.
+
+    python tests/check-start.py
+
+They need Python 3 with the package `playwright`, and Google Chrome. They come from a cloud machine without a graphics card, so some of them wait longer than necessary. They were written fast, one for each question of the user, and are not polished.
+
+| File | What it checks | Good result |
+|---|---|---|
+| `check-start.py` | Start, Continue, new game, rematch, reload, another app, and the sound rule of iPhone and iPad | `BAD: 0` |
+| `check-signals.py` | Ticks, bell, two notes | `BAD: 0` |
+| `check-silence.py` | The app sends nothing to the speaker between the sounds | "exactly 0", and about -4 dB for the move |
+| `check-loudness.py` | Moves are equally loud, also the first one after the menu | all about 50 |
+| `check-variants.py` | Loudness and highest value of each recording | spread below 1 dB for the phone speaker, highest value below 1 |
+| `check-menus.py` | Grip, height and scrolling of the menus on four screen sizes | each line begins with "ok" |
+| `check-taps.py` | A tap on each movable piece at three camera angles | `wrong []` |
+| `check-games.py` | Mate, replay, players, backup, reload | see the lines |
+| `check-end.py` | Drag, undo after a mate, promotion, end of time | see the lines |
+| `check-layout.py` | The whole board fits on eight screen sizes | "fits" |
+| `check-start-button.py` | The Start button stays between the pieces | positive numbers |
+| `check-review.py` | The words and buttons of a review | `[0, 4, 0, 1, 0]` |
+| `check-offline.py` | The app opens after the server has stopped, and a new version arrives | no failed requests |

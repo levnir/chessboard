@@ -309,6 +309,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **On a wide desktop window** (1440 px) all five buttons get wider, so three stand in a row and not four.
 - **A limit:** in a narrow window on its side (1024 to 1080 px wide in the test) two columns stand beside the board. There is no room for a wider button, so 5 to 6 px remain.
 - **Check:** all 13 checks passed. `check-start.py` now also tests that the row stays in place in a pause, and that the word has room. Measured at eleven screen sizes against version 22. The row of buttons in a review did not change.
+- **Check on the user's iPhone, passed:** "it is good now".
 
 ## Ideas for later
 

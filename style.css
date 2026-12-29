@@ -69,7 +69,11 @@ body[data-seat=face] .player.top { transform: rotate(180deg); }   /* readable fr
 
 @container (max-width: 200px) { .who img { display: none; } .who { font-size: 21px; gap: 6px; } }   /* a narrow side panel: the name needs the room */
 
-nav { grid-area: tools; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; max-width: 620px; width: 100%; justify-self: center; }
+nav { grid-area: tools; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; max-width: 620px; width: 100%; justify-self: center; --least: 62px; }
+/* Pause has the width for its longer word "Continue" from the start, so the row stays in place when the word changes.
+   Two columns in a narrow side panel have less room: half of it, without half of the gap. */
+nav:not(#replay) { --least: min(84px, 50% - 3px); }
+:where(nav:not(#replay)) { grid-template-columns: 1fr minmax(var(--least), 1fr) repeat(3, 1fr); }   /* :where, so that the rules for a wide screen below win */
 nav button { display: grid; justify-items: center; align-content: center; gap: 1px; border: 0; border-radius: 12px; background: none; font-size: 15px; line-height: 1.2; }
 nav button:hover { background: var(--card); }
 nav button:disabled { opacity: .45; cursor: default; background: none; }
@@ -83,7 +87,7 @@ nav button:disabled { opacity: .45; cursor: default; background: none; }
   main { grid-template: "top slot tools" auto "moves slot ." minmax(0, 1fr) "moves slot bottom" auto / minmax(132px, 1fr) minmax(0, calc(100vh * 1.02)) minmax(132px, 1fr); }
   .player { container-type: inline-size; padding: 14px; grid-template: "who" auto "note" auto "time" auto "taken" auto / minmax(0, 1fr); row-gap: 4px; }
   .time { justify-self: start; margin-block: 6px; font-size: min(92px, calc(100cqw / (var(--len, 5) * .5))); }
-  nav { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); grid-auto-rows: 58px; align-self: start; }
+  nav { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(var(--least), 1fr)); grid-auto-rows: 58px; align-self: start; }
   #moves-side { display: grid; grid-area: moves; align-self: end; max-height: 100%; }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 560px) { #moves-side { display: none; } nav { grid-auto-rows: 50px; } .player { padding: 8px 12px; } .taken { display: none; } }

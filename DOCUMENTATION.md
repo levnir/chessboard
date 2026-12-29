@@ -299,6 +299,16 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Set aside:** a small Continue button in the card of the player to move. The card is too low for it (on an iPad it extends past the edge), and the screen would show Continue twice.
 - **A disadvantage that the user knows:** with the seats "face to face", the big Continue turned toward Black when Black was to move. The row of buttons always faces White.
 - **Check:** all 13 checks passed. `check-start.py` now also tests that all 64 squares are free in a pause. Six pictures at five screen sizes, in both themes: no square covered, and one tap continues the game.
+- **Check on the user's device, passed:** "It works". He then asked for a wider button, see version 23.
+
+## 2026-12-29: version 23, the Pause button has room for "Continue"
+
+- **Why:** the user saw that the word "Continue" nearly reaches the edges of the highlighted button. His idea: give the button the width for the longer word from the start.
+- **The cause:** the five buttons shared the row equally. The word is 53 px wide, and a button had 67 px on an iPhone (375 px) and 56 px on a small phone (320 px).
+- **Now the button is at least 84 px wide** (`--least` in `style.css`), with "Pause" and with "Continue", so nothing moves when the word changes. The other four share the rest. Free space at each side of the word on phones: 15 px, before 1 to 12 px. On an iPad nothing changes, because its buttons are wider anyway.
+- **On a wide desktop window** (1440 px) all five buttons get wider, so three stand in a row and not four.
+- **A limit:** in a narrow window on its side (1024 to 1080 px wide in the test) two columns stand beside the board. There is no room for a wider button, so 5 to 6 px remain.
+- **Check:** all 13 checks passed. `check-start.py` now also tests that the row stays in place in a pause, and that the word has room. Measured at eleven screen sizes against version 22. The row of buttons in a review did not change.
 
 ## Ideas for later
 

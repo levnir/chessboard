@@ -22,6 +22,9 @@ with sync_playwright() as p:
     # Start lies on the board. Continue is the lit button in the row, and nothing lies on the board then.
     label=lambda:J("(()=>{const a=document.getElementById('ask'),p=document.getElementById('do-pause');return !a.hidden?document.getElementById('ask-go').textContent:p.classList.contains('go')&&!p.disabled?p.textContent.trim():null})()")
     free=lambda:J("(()=>{for(const f of 'abcdefgh')for(let r=1;r<9;r++){const [x,y]=chessboard.view.screenOf(f+r,0);if(document.elementFromPoint(x,y)?.id!=='board')return false}return true})()")
+    # The places of the five buttons, and the room beside the word of the Pause button.
+    row=lambda:J("[...document.querySelectorAll('nav:not(#replay) button')].map(b=>{const r=b.getBoundingClientRect();return [r.left,r.width].map(Math.round)}).join(' ')")
+    room=lambda:J("(()=>{const p=document.getElementById('do-pause'),q=document.createRange();q.selectNodeContents(p.querySelector('span'));return Math.round((p.getBoundingClientRect().width-q.getBoundingClientRect().width)/2)})()")
     ok('opening: Start, no clock runs',label()=='Start' and side() is None and not free())
     drag('a2','a4'); ok('no move before the start',n()==0 and side() is None)
     ok('no panel is lit before the start',J("document.querySelectorAll('.player.turn').length")==0)
@@ -30,7 +33,8 @@ with sync_playwright() as p:
     k=s(); tap('#ask-go'); W(300); ok('Start: button gone, white clock runs, no old sound',label() is None and side()=='w' and s()==k)
     W(1200); a=ms('w'); drag('e2','e4'); ok('first move by drag: sound',n()==1 and s()==k+1,f'{s()-k} sound'); ok('white got the 2 seconds, black runs',side()=='b' and J("chessboard.clock.left.w-chessboard.store.game.left.w>=0 && chessboard.store.game.time.inc")==2 and J("(()=>{const b=chessboard.store.game.times[0].w;return chessboard.clock.left.w-b})()") in range(1990,2011),J("chessboard.clock.left.w-chessboard.store.game.times[0].w"))
     drag('e7','e5'); drag('g1','f3'); ok('each drag one sound',s()==k+3 and n()==3)
-    tap('#do-pause'); ok('Pause shows Continue, all 64 squares are free',label()=='Continue' and side() is None and free()); drag('b8','c6'); ok('no move in a pause',n()==3); tap('#do-pause'); ok('Continue: black runs',label() is None and side()=='b')
+    a=row(); tap('#do-pause'); ok('Pause shows Continue, all 64 squares are free',label()=='Continue' and side() is None and free()); ok('the row of buttons stays in place, the word has room',row()==a and room()>=12,f'{room()} px')
+    drag('b8','c6'); ok('no move in a pause',n()==3); tap('#do-pause'); ok('Continue: black runs',label() is None and side()=='b')
     for _ in range(3): tap('#do-undo')
     ok('back to the first position: white runs',n()==0 and side()=='w' and label() is None)
     drag('e2','e4'); drag('e7','e5')

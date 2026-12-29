@@ -12,7 +12,7 @@ import { makeBar, makeMenuBar } from './bar.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-28 19:05:43 UTC';                    // date and time of the build, UTC
+const VERSION = '2026-12-29 06:34:25 UTC';                    // date and time of the build, UTC
 // Ten, so that they fill four rows of three on a phone together with "Custom" and "No clock".
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 20]];
 const SEATS = [
@@ -42,7 +42,7 @@ const onBoard = () => replay?.chess ?? chess;
 // ---------------------------------------------------------------- the game
 // store.game: { moves: [{from, to, promotion}], times: [clock before each move], left: {w, b},
 //               time: {base, inc}, begun, paused, over: null | {result, reason} }
-// A game is set up first, and it begins when a player presses Start on the board (see ask()). So nothing
+// A game is set up first, and it begins when a player presses Start on the board (see refresh()). So nothing
 // runs before the players are ready. That press also has a second use: an iPhone lets a page play sound
 // only after a real tap, and a player who drags the pieces never taps.
 
@@ -135,15 +135,8 @@ function run(on) {
 }
 const waits = () => !replay && !game().over && (!game().begun || game().paused);
 
-/** The button in the middle of the board: Start or Continue. */
-function ask() {
-  const g = game();
-  $('ask').hidden = !waits();
-  $('ask-go').textContent = g.begun ? 'Continue' : 'Start';
-  $('ask-set').textContent = g.begun ? 'New game' : 'Players and clock';
-}
-/** Somebody touches a piece too early: show where to press. */
-function nudge() { $('ask-go').animate([{ scale: 1 }, { scale: 1.09 }, { scale: 1 }], { duration: 260, easing: 'ease-out' }); }
+/** Somebody touches a piece too early: show where to press, on Start or on Continue. */
+function nudge() { $(game().begun ? 'do-pause' : 'ask-go').animate([{ scale: 1 }, { scale: 1.09 }, { scale: 1 }], { duration: 260, easing: 'ease-out' }); }
 
 function pgn() {
   const d = new Date(), two = (n) => String(n).padStart(2, '0'), g = game();
@@ -283,12 +276,14 @@ function refresh() {
     if (lead > 0) { const n = document.createElement('span'); n.textContent = '+' + lead; row.append(n); }
     drawTime(s, clock.read(s));
   }
-  const running = timed() && g.begun && !g.over;
-  $('do-pause').disabled = !running; $('do-undo').disabled = !g.moves.length;
+  // Start lies on the board, where no piece stands before the first move. Continue does not, because the players
+  // talk about the position in a pause. A game without a clock has no Pause, but it can wait too: see restore().
+  $('ask').hidden = !waits() || g.begun;
+  $('do-pause').disabled = !g.begun || Boolean(g.over) || !(timed() || g.paused);
+  $('do-pause').classList.toggle('go', g.paused); $('do-undo').disabled = !g.moves.length;
   $('do-pause').querySelector('span').textContent = g.paused ? 'Continue' : 'Pause';
   $('do-pause').querySelector('path').setAttribute('d', g.paused ? 'M8 5.5v13l10.5-6.5Z' : 'M9 5v14M15 5v14');
   for (const id of ['resign-w', 'resign-b', 'draw']) $(id).disabled = Boolean(g.over) || !g.moves.length;
-  ask();
   $('start').textContent = !g.begun ? 'Done' : g.over ? 'Set up a new game' : 'End this game and set up a new one';
   for (const id of ['moves-side', 'moves-sheet']) {
     const rows = [];
@@ -565,7 +560,7 @@ $('volume').onchange = () => { hear(); keep(); };
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 21, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 22, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // Offline use, see sw.js. Claude's viewer and a local file refuse it, and the page then works as before.
 // The line in the View menu tells the players before a flight whether the app is on the device.
 navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {

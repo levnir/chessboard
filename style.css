@@ -37,14 +37,13 @@ main > section, main > nav, main > ol { pointer-events: auto; }
 #slot { grid-area: slot; display: grid; place-items: center; }
 @media (max-aspect-ratio: 1/1) and (max-width: 600px) { #slot { margin-inline: calc(-1 * var(--gap) + 1px); } }   /* on a phone the board reaches both edges */
 #loading { font-size: 20px; }
-/* Start and Continue: in the middle of the board, where no piece stands before the first move. */
+/* Start: in the middle of the board, where no piece stands before the first move. Continue is in the row of buttons: #do-pause.go */
 #ask { display: grid; justify-items: center; gap: 10px; animation: come .3s .1s both; } #ask[hidden] { display: none; }
 #ask button { pointer-events: auto; border: 0; border-radius: 99px; font-weight: 600; box-shadow: 0 6px 22px #0008, 0 0 0 1px #0003; }
 #ask { --big: clamp(24px, 5.2vmin + 9px, 52px); }                  /* it grows with the board: about four squares wide */
 #ask-go { min-width: 5.6em; min-height: 2.1em; padding: 0 1.1em; background: var(--accent); color: var(--accent-ink); font-size: var(--big); }
 #ask-set { min-height: max(40px, 2.5em); padding: 0 1.2em; background: var(--sheet); color: var(--ink); font-size: max(16px, calc(var(--big) * .5)); }
 @keyframes come { from { opacity: 0; scale: .92; } }
-body[data-seat=face][data-turn=b] #ask { transform: rotate(180deg); }   /* Black continues: readable from there */
 #moves-side { display: none; }
 
 .player { grid-area: bottom; container-type: size; display: grid; border-radius: 14px; background: var(--card); padding: 10px 16px; transition: background .25s, color .25s;
@@ -74,6 +73,7 @@ nav { grid-area: tools; display: grid; grid-auto-flow: column; grid-auto-columns
 nav button { display: grid; justify-items: center; align-content: center; gap: 1px; border: 0; border-radius: 12px; background: none; font-size: 15px; line-height: 1.2; }
 nav button:hover { background: var(--card); }
 nav button:disabled { opacity: .45; cursor: default; background: none; }
+#do-pause.go { background: var(--turn); color: var(--turn-ink); font-weight: 600; }   /* the game waits: press here to continue */
 
 #replay, .replaying nav:not(#replay) { display: none; } .replaying #replay { display: grid; }
 

@@ -10,7 +10,7 @@ The checks write their pictures and files to `tests/out/`. Git ignores this fold
 
 | File | What it checks | Good result |
 |---|---|---|
-| `check-start.py` | Start, Continue, new game, rematch, reload, another app, and the sound rule of iPhone and iPad | `BAD: 0` |
+| `check-start.py` | Start, Continue, the free board in a pause, new game, rematch, reload, another app, and the sound rule of iPhone and iPad | `BAD: 0` |
 | `check-signals.py` | Ticks, bell, two notes | `BAD: 0` |
 | `check-silence.py` | The app sends nothing to the speaker between the sounds | "exactly 0" three times. The highest value of the move differs from run to run (seen: -5 to 0 dB), because the app picks one of five recordings by chance |
 | `check-loudness.py` | Moves are equally loud, also the first one after the menu | all about 50 |

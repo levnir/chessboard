@@ -112,7 +112,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 
 - **No sound for dragged moves, and a sound when the View menu opened.** The user confirmed the cause on his device: with version 9 freshly loaded, a first move by two taps has a sound, a first move by drag has none. WebKit (all browsers on iPhone and iPad) accepts a tap as permission for sound, but not a touch that slides (WebKit bug 248265, open). Each dragged move waited for the permission, and the tap on View then released all waiting sounds at once. Version 8 behaves the same.
 - **A natural start.** The user does not want a "Tap for sound" label. His idea: the app opened with a game already running, and the players should begin it themselves, with at least one tap. Now the board is set up, no clock runs and no piece moves until a player presses **Start** in the middle of the board. No piece stands there before the first move. Below it, **Players and clock** opens the settings.
-- **Every way into a game goes through that button:** the opening of the app, a new game, a rematch. A game that was interrupted (page closed, Pause) shows **Continue** at the same place, also a game without a clock.
+- **Every way into a game goes through that button:** the opening of the app, a new game, a rematch. A game that was interrupted (page closed, Pause) shows **Continue** at the same place, also a game without a clock. (Since version 22, Continue is in the row of buttons and not on the board.)
 - **White's clock runs from Start on,** as at a real board. Before: White's first move was free and started Black's clock. With a Start button, two different starts would confuse.
 - **Another app or a phone call stops the clock** (before: it ran on), because the sound of an iPhone may be gone after that, and Continue is the tap that brings it back.
 - **Late sounds are dropped:** a sound that cannot start within 300 ms stays silent (`LATE_MS` in `src/sound.js`).
@@ -288,6 +288,17 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Not included:** an icon for the Home Screen. Chrome for iOS could show it in the tab instead of this one (see version 20).
 - **Check:** all 13 checks passed, with the same results as version 20. The offline copy has 39 files.
 - **Check on the user's iPad, passed:** Chrome shows the pawn in the tab in place of the globe, in the bright and in the dark mode.
+
+## 2026-12-29: version 22, the whole board is visible in a pause
+
+- **Why:** the user wants to talk about the position with his opponent in a pause, and Continue and "New game" covered the middle of the board. In a test position they hid the pawn on e5 and most of the pawns on d4 and e4.
+- **The cause:** Continue used the place of Start (version 10). No piece stands there before the first move, but in a pause pieces do.
+- **His choice:** nothing lies on the board in a pause. Continue is the button in the row of buttons, at the place of Pause, in the light colour of the card of the player to move (`#do-pause.go` in `style.css`). "New" in the same row does what "New game" did. If somebody touches a piece in a pause, Continue moves briefly.
+- **This holds for each interrupted game:** Pause, another app or a phone call, and a new opening of the app. A game without a clock has no Pause, but Continue is active there too, because an iPhone needs the tap for the sound.
+- **Start stays in the middle of the board** before the first move.
+- **Set aside:** a small Continue button in the card of the player to move. The card is too low for it (on an iPad it extends past the edge), and the screen would show Continue twice.
+- **A disadvantage that the user knows:** with the seats "face to face", the big Continue turned toward Black when Black was to move. The row of buttons always faces White.
+- **Check:** all 13 checks passed. `check-start.py` now also tests that all 64 squares are free in a pause. Six pictures at five screen sizes, in both themes: no square covered, and one tap continues the game.
 
 ## Ideas for later
 

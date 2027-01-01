@@ -311,6 +311,18 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Check:** all 13 checks passed. `check-start.py` now also tests that the row stays in place in a pause, and that the word has room. Measured at eleven screen sizes against version 22. The row of buttons in a review did not change.
 - **Check on the user's iPhone, passed:** "it is good now".
 
+## 2027-01-01: version 24, colours in an old Safari, and no zoom
+
+- **What happened:** somebody opened the app in Safari on an iPad of the 5th generation with iPadOS 16.7. The background was white, the cards and buttons were transparent, and the page was enlarged by accident, so that parts of it were off the screen. The user sent photos.
+- **Colours, the cause:** each colour used `light-dark()`, which Safari has only from 17.5. Without it, no colour token has a value. Now each token has its two values behind the switches `--light` and `--dark` (`style.css`), which also works in old browsers.
+- **Messages** (the small box after an import, for example): they used popovers, which Safari has only from 17.0. There the empty box was always visible, and each message stopped with an error. Now an old browser shows the message inside the open menu.
+- **No zoom by touch:** the board blocked it already, but the cards did not. The user could enlarge the page on his own device too, with two fingers on White's clock. Now `touch-action` blocks it on each element, and `gesturestart` in `src/main.js` blocks it in Safari. The price: nobody can enlarge the small text in the menus. The user agreed.
+- **Why it was not found before:** all tests ran in a new Chrome, and the user's devices are newer.
+- **New check, `check-old-browser.py`:** Chrome without the two missing features, compared with the normal one. Version 23: 12 faults. Version 24: none, and no pixel differs. It is an imitation and not the old engine, so other gaps of Safari 16 can stay hidden.
+- **Set aside:** an old WebKit from an old Playwright (an extra installation for a device that the user does not have).
+- **Check:** all 14 checks passed. Versions 23 and 24 have the same pixels in a new Chrome: 24 pairs of pictures, both themes.
+- **Not checked:** the zoom block on a real iPhone or iPad (the test Chrome does not zoom at all), and a real Safari 16. The user has no access to that iPad.
+
 ## Ideas for later
 
 - A message if the start stops, for example because a file did not arrive or the 3D view failed. Now the loading text stays for ever in that case.

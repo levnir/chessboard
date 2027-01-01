@@ -12,7 +12,7 @@ import { makeBar, makeMenuBar } from './bar.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2026-12-29 07:36:09 UTC';                    // date and time of the build, UTC
+const VERSION = '2027-01-01 21:44:31 UTC';                    // date and time of the build, UTC
 // Ten, so that they fill four rows of three on a phone together with "Custom" and "No clock".
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 20]];
 const SEATS = [
@@ -330,9 +330,11 @@ let toastTimer = 0;
 function toast(text, ms = TOAST_MS) {
   const t = $('toast'), black = store.view.seat === 'face' && chess.turn() === 'b' && !replay && !document.querySelector('dialog[open]');
   t.textContent = text; t.classList.toggle('flip', black);
+  // Safari before 17 has no popovers. There the message goes into the open sheet, or the sheet would cover it.
+  const pops = Boolean(t.showPopover), hide = () => { if (pops) t.hidePopover(); else t.textContent = ''; };
   // Hide and show again, so that it lies above a sheet that opened in the meantime.
-  t.hidePopover(); t.showPopover();
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidePopover(), ms);
+  if (pops) { hide(); t.showPopover(); } else ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).append(t);
+  clearTimeout(toastTimer); toastTimer = setTimeout(hide, ms);
 }
 
 // A phone that dims in the middle of a game is a nuisance. Not every browser allows this.
@@ -557,10 +559,12 @@ function drawView() {
 $('tilt').oninput = (e) => { store.view.tilt = +e.target.value; $('tilt-out').textContent = store.view.tilt + '°'; lean(false); keep(); };
 $('volume').oninput = (e) => { store.view.volume = +e.target.value; $('volume-out').textContent = store.view.volume ? store.view.volume + '%' : 'Off'; sound.setVolume(store.view.volume / 100); };
 $('volume').onchange = () => { hear(); keep(); };
+// Two fingers must not enlarge the page, see touch-action in style.css. Only Safari (and Chrome on an iPad) has this event.
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 23, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 24, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // Offline use, see sw.js. Claude's viewer and a local file refuse it, and the page then works as before.
 // The line in the View menu tells the players before a flight whether the app is on the device.
 navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {

@@ -4,7 +4,7 @@ Each check opens the app in Chrome, touches it, and prints one line for each res
 
     python tests/check-start.py
 
-They need Google Chrome, and Python 3 with the packages `playwright`, `pillow` and `numpy` (`python -m pip install playwright pillow numpy`). The command `playwright install` is not necessary. All 14 take about 7 minutes one after another. They come from a cloud machine without a graphics card, so some of them wait longer than necessary. They were written fast, one for each question of the user, and are not polished. The player names in them are made up.
+They need Google Chrome, and Python 3 with the packages `playwright`, `pillow` and `numpy` (`python -m pip install playwright pillow numpy`). The command `playwright install` is not necessary. All 15 take about 7 minutes one after another. They come from a cloud machine without a graphics card, so some of them wait longer than necessary. They were written fast, one for each question of the user, and are not polished. The player names in them are made up.
 
 The checks write their pictures and files to `tests/out/`. Git ignores this folder, because each run makes them again.
 
@@ -22,6 +22,7 @@ The checks write their pictures and files to `tests/out/`. Git ignores this fold
 | `check-layout.py` | The whole board fits on eight screen sizes | "fits" |
 | `check-start-button.py` | The Start button stays between the pieces | positive numbers |
 | `check-review.py` | The words and buttons of a review | `[0, 4, 0, 1, 0]` |
+| `check-drag.py` | During a drag, only a part of the screen is drawn, and the picture is the same as a complete one. A double tap selects nothing | `BAD: 0` |
 | `check-old-browser.py` | Chrome without `light-dark()` and popovers, as Safari 16, looks the same as the normal one, in both themes. No element allows a zoom by touch | `BAD: 0` |
 | `check-offline.py` | The app opens after the server has stopped, and a new version arrives | no failed requests |
 

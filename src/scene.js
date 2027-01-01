@@ -18,6 +18,7 @@ const BOARD_THICK = 0.34;
 const MAX_PIXEL_RATIO = 2;        // a phone with ratio 3 gains nothing visible above 2
 const DRAG_START_PX = 7;          // a shorter movement counts as a tap
 const DRAG_LIFT = 0.42;           // height of a piece in the hand
+const SHADOW_BLUR = 0.08;         // the soft edge of a shadow, in squares
 const MOVE_MS = 260, TURN_MS = 620, ROOM_MS = 240;
 const KNIGHT_TURN = 0.175;        // the knight's nose points to the side, turned 10 degrees (in radians)
 const THUMB_PX = 128;             // pictures of the pieces for the captured row and the promotion
@@ -33,7 +34,8 @@ const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
  * on.pick(near) -> the square of the piece that the player may drag now, or null.  on.drop(from, to).
  */
 export function createView(canvas, slot, on) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  // The browser keeps the picture between two frames, because most frames draw only a part of it: see render().
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true;
@@ -98,6 +100,7 @@ export function createView(canvas, slot, on) {
   }
   let markState = {};
   function setMarks(s) {
+    const before = markState.hover, hoverOnly = Object.keys(s).join() === 'hover';   // so it is in a drag
     markState = { ...markState, ...s };
     marks.children.slice().forEach((m) => { m.material.dispose(); marks.remove(m); });
     const { last = [], selected, targets = [], hover, check } = markState;
@@ -106,7 +109,9 @@ export function createView(canvas, slot, on) {
     if (selected) mark('square', selected, MARK.select, 0.62, 0.008);
     targets.forEach((t) => mark(t.capture ? 'ring' : 'dot', t.to, MARK.target, 0.8, 0.010));
     if (hover) mark('square', hover, MARK.select, 0.5, 0.009);
-    draw();
+    if (!hoverOnly) return draw();
+    for (const sq of [before, hover]) if (sq) touch(...toXZ(sq), 0.5);
+    ask();
   }
 
   // ---------------------------------------------------------------- pieces
@@ -128,7 +133,15 @@ export function createView(canvas, slot, on) {
     scene.add(g);
     return Object.assign(g, { type, side, body, blob });
   }
-  const place = (p, x, y, z) => { renderer.shadowMap.needsUpdate = true; p.position.set(x, y, z); p.blob.position.y = 0.012 - y; p.blob.material.opacity = 0.55 * Math.max(0.15, 1 - y * 1.4); };
+  // How far each kind of piece reaches from its middle, with the soft disc, and its height.
+  const reach = {};
+  for (const [type, g] of Object.entries(shapes)) {
+    g.computeBoundingBox();
+    const { min, max } = g.boundingBox;
+    reach[type] = { r: Math.max(FOOT[type] * 1.55, Math.hypot(Math.max(-min.x, max.x), Math.max(-min.z, max.z))), h: max.y };
+  }
+  const touchPiece = (p) => touch(p.position.x, p.position.z, reach[p.type].r, p.position.y, reach[p.type].h);
+  const place = (p, x, y, z) => { renderer.shadowMap.needsUpdate = true; touchPiece(p); p.position.set(x, y, z); touchPiece(p); p.blob.position.y = 0.012 - y; p.blob.material.opacity = 0.55 * Math.max(0.15, 1 - y * 1.4); };
   function discard(p) { renderer.shadowMap.needsUpdate = true; scene.remove(p); p.body.material.dispose(); p.blob.material.dispose(); p.blob.geometry.dispose(); }
 
   /**
@@ -159,28 +172,62 @@ export function createView(canvas, slot, on) {
     const from = p.position.clone(), far = Math.hypot(from.x - x, from.z - z);
     if (!animate) return place(p, x, 0, z);
     const hop = far < 0.6 ? 0 : p.type === 'n' ? 1.15 : 0.22;     // only a knight jumps over others
-    tween(far < 0.02 ? 90 : MOVE_MS, (t) => place(p, from.x + (x - from.x) * t, from.y * (1 - t) + Math.sin(Math.PI * t) * hop, from.z + (z - from.z) * t));
+    tween(far < 0.02 ? 90 : MOVE_MS, (t) => place(p, from.x + (x - from.x) * t, from.y * (1 - t) + Math.sin(Math.PI * t) * hop, from.z + (z - from.z) * t), null, true);
   }
 
   // ---------------------------------------------------------------- time
 
   const tweens = new Set(), still = matchMedia('(prefers-reduced-motion: reduce)');
   let queued = false, tmp = new THREE.Vector3();
-  function tween(ms, step, done) { tweens.add({ t0: performance.now(), ms: still.matches ? 1 : ms, step, done }); draw(); }
-  const later = (ms, done) => tween(ms, () => {}, done);
+  /** local: the steps change only what touch() knows. The end (done) may change anything. */
+  function tween(ms, step, done, local = false) { tweens.add({ t0: performance.now(), ms: still.matches ? 1 : ms, step, done, local }); draw(); }
+  const later = (ms, done) => tween(ms, () => {}, done, true);
   // Draw only when something changed. A chess board stands still most of the time, and a
   // constant 60 frames a second would empty the battery.
-  function draw() { if (!queued) { queued = true; requestAnimationFrame(frameNow); } }
+  function draw() { whole = true; ask(); }
+  function ask() { if (!queued) { queued = true; requestAnimationFrame(frameNow); } }
   function frameNow(now) {
     queued = false;
     for (const w of tweens) {
       const t = Math.min(1, Math.max(0, (now - w.t0) / w.ms));
       w.step(ease(t));
-      if (t === 1) { tweens.delete(w); w.done?.(); }
+      if (!w.local) whole = true;
+      if (t === 1) { tweens.delete(w); if (w.done) { w.done(); whole = true; } }
     }
-    aim(); renderer.render(scene, camera);
-    if (tweens.size) draw();
+    aim(); render();
+    if (tweens.size) ask();
   }
+
+  // The grain of the wood is calculated for each pixel. For the whole screen that took 33 ms on a PC, and an old
+  // iPad could not follow the finger. So a frame draws only the part that changed, and the rest of the picture stays.
+  let whole = true;                              // the next frame draws everything
+  const part = new THREE.Box2(), corner = new THREE.Vector3(), point = new THREE.Vector2();   // otherwise this part, in page pixels from the lower left corner
+  /** Something at x, z has changed: `r` squares wide to each side, from height y to y + h. Without h it is flat. */
+  function touch(x, z, r, y = 0, h = 0) {
+    r += SHADOW_BLUR;
+    const add = (px, py, pz) => { corner.set(px, py, pz).project(camera); part.expandByPoint(point.set(((corner.x + 1) / 2) * size.w, ((corner.y + 1) / 2) * size.h)); };
+    for (const dx of [-r, r]) for (const dz of [-r, r]) {
+      add(x + dx, 0, z + dz);
+      // The body, and where its shadow meets the table, which is lower than the squares.
+      if (h) for (const top of [y, y + h]) {
+        const k = (top + BOARD_THICK) / key.position.y;
+        add(x + dx, top, z + dz); add(x + dx - key.position.x * k, -BOARD_THICK, z + dz - key.position.z * k);
+      }
+    }
+  }
+  function render() {
+    if (!whole && part.isEmpty()) return;
+    if (!whole) {
+      const x = Math.floor(part.min.x) - 2, y = Math.floor(part.min.y) - 2;
+      renderer.setScissor(x, y, Math.ceil(part.max.x) + 2 - x, Math.ceil(part.max.y) + 2 - y);
+    }
+    renderer.setScissorTest(!whole); renderer.render(scene, camera); renderer.setScissorTest(false);
+    whole = false; part.makeEmpty();
+  }
+  // The browser can lose the kept picture while the page is hidden, or when it restarts the graphics.
+  const again = () => { renderer.shadowMap.needsUpdate = true; draw(); };
+  document.addEventListener('visibilitychange', () => document.hidden || again());
+  canvas.addEventListener('webglcontextrestored', again);
 
   // ---------------------------------------------------------------- camera
 
@@ -221,6 +268,8 @@ export function createView(canvas, slot, on) {
     if (!animate) { Object.assign(view, to); return draw(); }
     // Turn the short way round.
     const dYaw = to.yaw === undefined ? 0 : ((to.yaw - a.yaw + 540) % 360) - 180;
+    // Nothing to turn, as after each move with "Side by side". Without this line, the whole screen was drawn for 0.6 s.
+    if (!dYaw && (to.tilt ?? a.tilt) === a.tilt && ![...tweens].some((w) => !w.local)) return;
     tween(TURN_MS, (t) => { view.yaw = a.yaw + dYaw * t; if (to.tilt !== undefined) view.tilt = a.tilt + (to.tilt - a.tilt) * t; });
   }
   const slotBox = () => { const r = slot.getBoundingClientRect(), c = canvas.getBoundingClientRect(); return { x: r.left - c.left, y: r.top - c.top, w: Math.max(40, r.width), h: Math.max(40, r.height) }; };
@@ -295,7 +344,7 @@ export function createView(canvas, slot, on) {
     hand.moving = true;
     const { over, at } = hit(e);
     place(hand.piece, Math.min(5, Math.max(-5, at.x)), DRAG_LIFT, Math.min(5, Math.max(-5, at.z)));
-    if (over !== markState.hover) setMarks({ hover: over }); else draw();
+    if (over !== markState.hover) setMarks({ hover: over }); else ask();
   });
   const release = (e) => {
     if (!hand || e.pointerId !== hand.id) return;
@@ -347,7 +396,7 @@ export function createView(canvas, slot, on) {
   new ResizeObserver(resize).observe(slot);
   new ResizeObserver(resize).observe(canvas);
   setNight(false); setMaterials('wood'); resize();
-  return { show, setMarks, look, setMaterials, setNight, setRoom, hit, thumbnails, view, screenOf, renderNow: () => { tweens.forEach((w) => { w.step(1); w.done?.(); }); tweens.clear(); aim(); renderer.render(scene, camera); } };
+  return { show, setMarks, look, setMaterials, setNight, setRoom, hit, thumbnails, view, screenOf, renderNow: () => { tweens.forEach((w) => { w.step(1); w.done?.(); }); tweens.clear(); whole = true; aim(); render(); } };
 
   /** Page position of a square's centre, or of a point above it (the tests use it to click). */
   function screenOf(sq, height = 0) {

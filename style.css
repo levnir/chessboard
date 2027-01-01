@@ -25,6 +25,9 @@
 /* No zoom by two fingers or a double tap: it happened by accident, and then parts of the page were off the screen.
    Each element can still scroll. main.js stops the two fingers in Safari too. */
 * { touch-action: pan-x pan-y; } input[type=range] { touch-action: pan-y; }
+/* A double tap on the board selected a text or the whole page. The rule is for each element, because the browser
+   gives an open dialog its own rule. Without "text", an iPhone accepts no letters in a field. */
+* { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } input { -webkit-user-select: text; user-select: text; }
 html, body { height: 100%; overscroll-behavior: none; }   /* a pull down must not reload the page: Black's pieces move down. See src/pull.js */
 body { margin: 0; overflow: hidden; background: radial-gradient(circle at 42% 40%, var(--table-lit), var(--table) 72%) var(--table); color: var(--on-table);
   font: 500 17px/1.4 "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -173,7 +176,7 @@ fieldset { margin: 0; padding: 0; border: 0; } legend { padding: 0 0 6px; color:
 dialog[open] { animation: rise .22s ease-out; } @keyframes rise { from { translate: 0 60px; opacity: 0; } }
 /* The title and the grip stay at the top while the content scrolls below them. */
 dialog form:has(> header) { padding-top: 0; }
-dialog header { position: sticky; top: 0; z-index: 2; margin: 0 -20px -6px; padding: 18px 12px 6px 20px; background: var(--sheet); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+dialog header { position: sticky; top: 0; z-index: 2; margin: 0 -20px -6px; padding: 18px 12px 6px 20px; background: var(--sheet); touch-action: none; cursor: grab; }
 dialog header::before { content: ""; position: absolute; top: 8px; left: 50%; width: 48px; height: 5px; margin-left: -24px; border-radius: 3px; background: var(--grip); }
 @media (max-width: 600px) and (max-aspect-ratio: 1/1) {
   dialog:not(#dlg-promo, #dlg-end, #dlg-view) { width: 100vw; max-width: none; margin: auto 0 0; border-radius: 20px 20px 0 0; max-height: 88dvh; }

@@ -322,6 +322,22 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Set aside:** an old WebKit from an old Playwright (an extra installation for a device that the user does not have).
 - **Check:** all 14 checks passed. Versions 23 and 24 have the same pixels in a new Chrome: 24 pairs of pictures, both themes.
 - **Not checked:** the zoom block on a real iPhone or iPad (the test Chrome does not zoom at all), and a real Safari 16. The user has no access to that iPad.
+- **Check on the user's device, passed:** the menu scrolls, the volume slider moves, and two fingers or a double tap do not enlarge the page.
+
+## 2027-01-02: version 25, faster dragging, and no selection
+
+- **Slow dragging, the report:** on the old iPad (see version 24), the pieces did not follow the finger, but came behind it.
+- **The cause:** each small movement drew the whole screen again, and the grain of the wood is calculated for each pixel. Measured on a PC with an Intel UHD 770, at 1536 x 1856 pixels: 33 ms for a picture. Without the wood and the lacquer it is 4 ms, and for 9% of the screen 4.5 ms. That this is also the cause on the old iPad is an inference, not a measurement.
+- **Now a frame draws only the part that changed** (`touch()` and `render()` in `src/scene.js`): the moved piece before and after, its shadow, and the marked square, about 7% of the screen. The browser keeps the rest (`preserveDrawingBuffer`). The same holds for a piece that glides after a move. Everything is drawn again when the camera, the size, the theme or the marks change, when the page comes back, and when the browser restarts the graphics.
+- **Measured in a drag:** 59 pictures per second, before 29. With "Side by side", the board also "turned" by 0 degrees after each move and drew the whole screen 30 times. Now it is once.
+- **The look is the same:** no pixel differs from version 24 in 24 pairs of pictures, and none differs from a complete picture during drags in six views. In the trial, 2 to 4 colour values of several million differed by 1 of 255 in a few steps.
+- **Set aside:** fewer pixels during a drag (the board gets blurred), and a picture of the wood in place of the calculation (a larger change, and it can change the look). If an old device is still too slow, the next step is a simpler shape for the shadows: a frame has 1.1 million triangles, half of them for the shadows.
+- **Selection, the report:** after an accidental double tap on the board, the browser selected a part of the page or all of it, also on new devices.
+- **The cause:** the app never forbade it. In Chrome on a PC, only a double click on a text selected something, such as a digit of the clock. That iPhone and iPad take the nearest text is an inference.
+- **Now nothing can be selected except in the input fields** (`user-select` in `style.css`). The rule is for each element, because a dialog has its own rule in Chrome. The price: nobody can mark a text to copy it. "Copy the moves (PGN)" works as before.
+- **New check, `check-drag.py`:** the picture in and after drags, that only a part is drawn, and the selection. Version 24 fails it.
+- **Check:** all 15 checks passed. Also tested once, with a comparison to a complete picture: en passant, castling, promotion, undo, menus, themes, a new window size, a review, and a restart of the graphics.
+- **Not checked:** both changes on a real iPhone or iPad, and the old iPad.
 
 ## Ideas for later
 

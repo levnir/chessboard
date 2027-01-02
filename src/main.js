@@ -12,7 +12,7 @@ import { makeBar, makeMenuBar } from './bar.js';
 
 // ---------------------------------------------------------------- constants
 
-const VERSION = '2027-01-01 22:11:34 UTC';                    // date and time of the build, UTC
+const VERSION = '2027-01-01 23:29:48 UTC';                    // date and time of the build, UTC
 // Ten, so that they fill four rows of three on a phone together with "Custom" and "No clock".
 const TIMES = [[60, 0], [120, 1], [180, 0], [180, 2], [300, 0], [300, 3], [600, 0], [600, 5], [900, 10], [1800, 20]];
 const SEATS = [
@@ -561,10 +561,14 @@ $('volume').oninput = (e) => { store.view.volume = +e.target.value; $('volume-ou
 $('volume').onchange = () => { hear(); keep(); };
 // Two fingers must not enlarge the page, see touch-action in style.css. Only Safari (and Chrome on an iPad) has this event.
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+// An iPhone shows its magnifying glass after a double tap that stays down, also where nothing can be selected (WebKit
+// bugs 251572 and 296492). Only a page that handles the touch itself stops it. The pointer events still come, so taps
+// and drags on the board work as before. A button needs the browser's own tap, so it stays out.
+for (const id of ['board', 'player-w', 'player-b']) $(id).addEventListener('touchstart', (e) => { if (e.cancelable && !e.target.closest('button')) e.preventDefault(); }, { passive: false });
 // iPhones do not offer full screen to a page, so the button then stays hidden.
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('This browser does not allow full screen here')); };
-$('version').textContent = `Version 25, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
+$('version').textContent = `Version 26, ${VERSION}.` + (memory.remembers() ? '' : ' This browser does not let the page remember names and games.');
 // Offline use, see sw.js. Claude's viewer and a local file refuse it, and the page then works as before.
 // The line in the View menu tells the players before a flight whether the app is on the device.
 navigator.serviceWorker?.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {

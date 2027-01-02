@@ -22,7 +22,7 @@ The checks write their pictures and files to `tests/out/`. Git ignores this fold
 | `check-layout.py` | The whole board fits on eight screen sizes | "fits" |
 | `check-start-button.py` | The Start button stays between the pieces | positive numbers |
 | `check-review.py` | The words and buttons of a review | `[0, 4, 0, 1, 0]` |
-| `check-drag.py` | During a drag, only a part of the screen is drawn, and the picture is the same as a complete one. A double tap selects nothing | `BAD: 0` |
+| `check-drag.py` | During a drag, only a part of the screen is drawn, and the picture is the same as a complete one. A double tap selects nothing, and the app handles each touch on the board and the cards itself. Taps, drags and the pull for a new version work by touch | `BAD: 0` |
 | `check-old-browser.py` | Chrome without `light-dark()` and popovers, as Safari 16, looks the same as the normal one, in both themes. No element allows a zoom by touch | `BAD: 0` |
 | `check-offline.py` | The app opens after the server has stopped, and a new version arrives | no failed requests |
 

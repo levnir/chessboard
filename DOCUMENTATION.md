@@ -337,7 +337,17 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Now nothing can be selected except in the input fields** (`user-select` in `style.css`). The rule is for each element, because a dialog has its own rule in Chrome. The price: nobody can mark a text to copy it. "Copy the moves (PGN)" works as before.
 - **New check, `check-drag.py`:** the picture in and after drags, that only a part is drawn, and the selection. Version 24 fails it.
 - **Check:** all 15 checks passed. Also tested once, with a comparison to a complete picture: en passant, castling, promotion, undo, menus, themes, a new window size, a review, and a restart of the graphics.
-- **Not checked:** both changes on a real iPhone or iPad, and the old iPad.
+- **Not checked:** both changes on the old iPad.
+- **Check on the user's device:** dragging works, the whole app works well, and a double tap selects nothing. But a double tap now showed a small transparent bubble that moves with the finger, see version 26.
+
+## 2027-01-02: version 26, no magnifying glass after a double tap
+
+- **What the user saw:** a double tap anywhere on the board showed a small transparent bubble that moved with his finger.
+- **The cause:** the magnifying glass of iOS for the selection of text. It appears also where a page forbids the selection: WebKit bugs 231161 (since iOS 15), 251572 (iOS 16) and 296492 (July 2025). A style rule cannot stop it. That his bubble is this glass is an inference from his description.
+- **Now the app handles each touch on the board, beside it and on the two cards itself** (`preventDefault` at `touchstart`, in `src/main.js`). The browser then starts no gesture of its own. Other developers report this as the solution. The pointer events still come, so taps and drags work as before.
+- **Not on buttons, names and menus:** there it would stop presses and scrolling. So a held double tap on a text in a menu can still show the glass.
+- **Check:** all 15 checks passed. `check-drag.py` now also tests by touch: which touches the app handles, a move by taps and by a drag, a button, the name, and the pull on the upper card. Chrome has no such glass, so only a real device can show that it is gone.
+- **Two traps of the check, not faults of the app:** Chrome sometimes loses the end of an artificial touch (also with version 25: 8 of 24 pulls), so the check then pulls again. And one pixel on the edge of a square flickers between two colours, also between two complete pictures.
 
 ## Ideas for later
 

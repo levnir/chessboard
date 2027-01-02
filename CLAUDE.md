@@ -1,12 +1,12 @@
 # Chessboard for two
 
-A web app: a 3D chessboard with a clock for two people on one device. Plain JavaScript modules, three.js and chess.js in `vendor/`, no build step, no server. The present version is 26. It was made in a Claude chat in the cloud on 27 and 28 December 2026, and moved to this machine after that. That chat is not available here. Its decisions and measurements are in `DOCUMENTATION.md`, so read that file before you change the design, the sounds or the menus.
+A web app: a 3D chessboard with a clock for two people on one device. Plain JavaScript modules, three.js and chess.js in `vendor/`, no build step, no server. The present version is 27. It was made in a Claude chat in the cloud on 27 and 28 December 2026, and moved to this machine after that. That chat is not available here. Its decisions and measurements are in `DOCUMENTATION.md`, so read that file before you change the design, the sounds or the menus.
 
 ## Rules of this project
 
 - **Work in rounds.** The user tries the app on his iPhone and iPad and gives feedback. Each round makes one new version. He decides by looking and listening, so show him something to try instead of a long description.
 - **Never lose an earlier version.** Each version is one commit with a tag (`v14`, `v15`, ...). The tags are on GitHub. Never move or delete one.
-- **A new version changes three places:** the version text in `sw.js` and in `src/main.js` (the same UTC time in both, or players keep old files), and the number in "Version 26, ..." in `src/main.js`. Then add an entry to `DOCUMENTATION.md`.
+- **A new version changes three places:** the version text in `sw.js` and in `src/main.js` (the same UTC time in both, or players keep old files), and the number in "Version 27, ..." in `src/main.js`. Then add an entry to `DOCUMENTATION.md`.
 - **Run the 15 checks before each new version** (`tests/README.md`). If they cannot run, say so and ask, and do not replace them silently. If a change of the app makes a check outdated, change the check in the same version.
 - **A new file** must also go into the list `FILES` in `sw.js`, or the app fails offline.
 - **Do not bring back what the user rejected.** See "Set aside" in `DOCUMENTATION.md`. Final for him: the three boards, the four wood sounds, the three signals, volume 100%, camera angle 60 degrees, "Side by side" first.

@@ -347,8 +347,18 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Now the app handles each touch on the board, beside it and on the two cards itself** (`preventDefault` at `touchstart`, in `src/main.js`). The browser then starts no gesture of its own. Other developers report this as the solution. The pointer events still come, so taps and drags work as before.
 - **Not on buttons, names and menus:** there it would stop presses and scrolling. So a held double tap on a text in a menu can still show the glass.
 - **Check:** all 15 checks passed. `check-drag.py` now also tests by touch: which touches the app handles, a move by taps and by a drag, a button, the name, and the pull on the upper card. Chrome has no such glass, so only a real device can show that it is gone.
-- **Two traps of the check, not faults of the app:** Chrome sometimes loses the end of an artificial touch (also with version 25: 8 of 24 pulls), so the check then pulls again. And one pixel on the edge of a square flickers between two colours, also between two complete pictures.
+- **Two traps of the check, not faults of the app:** Chrome sometimes loses the end of an artificial touch (also with version 25: 8 of 24 pulls), so the check then pulls again. (Wrong: it was a fault of the app, see version 27.) And one pixel on the edge of a square flickers between two colours, also between two complete pictures.
 - **Check on the user's device, passed:** "So far it looks good". Still open, because nobody has the old iPad at hand: its colours and the speed of dragging there.
+
+## 2027-01-02: version 27, no grey button after a tap, and the running clock keeps a touch
+
+- **What the user saw:** a long press on the time of a player changed the background of the Pause button.
+- **The grey, the cause:** the buttons had a `:hover` colour for a mouse. After a tap, a browser keeps `:hover` on the button until the next touch somewhere else. Since version 26 the app handles the touches on the clocks itself, so there the grey stayed even longer. Reproduced in Chrome. That the long press itself switches the colour was not reproduced.
+- **Now `:hover` counts only with a mouse** (`@media (hover: hover)`), and a finger makes a button grey only while it presses (`:active`). The same for the pieces in the promotion menu.
+- **A second fault, found by the check:** a pull on the upper card failed if it began on a digit of a running clock (4 of 4 slow pulls, also in version 25). The digits are replaced each second. A touch belongs to the element where it began, and when that element leaves the page, the page hears nothing of the touch any more. A possible reason for what the user saw, but not proven.
+- **Now a touch goes to the clock and not to a digit** (`pointer-events: none` on `.time *` and `.taken *`): 4 of 4 pulls work.
+- **A lesson:** the unstable check of version 26 was explained as a limit of the test, and that was wrong. The separate tests had passed 104 times, because there the clock of the upper player stood still.
+- **Check:** all 15 checks passed. `check-drag.py` now pulls slowly from a digit of the running clock, and tests the grey. Version 26 fails both. Chrome cannot imitate the grey under a pressing finger, so a mouse press stands in for it.
 
 ## Ideas for later
 

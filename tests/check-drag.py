@@ -35,6 +35,7 @@ with sync_playwright() as p:
     q=b.new_page(viewport={'width':768,'height':928}); q.goto(f'http://127.0.0.1:{port}/index.html'); q.wait_for_function('window.chessboard',timeout=90000); q.wait_for_timeout(800); q.click('#ask-go'); q.wait_for_timeout(300)
     sel=lambda:q.evaluate('String(getSelection())'); x,y=q.evaluate("(()=>{const r=document.querySelector('#player-w .time i').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
     q.mouse.dblclick(x,y); d=sel(); q.mouse.click(x,y,click_count=3); ok("a double and a triple click on the clock select nothing",d+sel()=='',repr(d+sel())); q.keyboard.press('Control+a'); ok('"select all" selects nothing',sel()=='',repr(sel()[:60]))
+    q.mouse.move(*q.evaluate("(()=>{const r=document.getElementById('do-view').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")); q.wait_for_timeout(100); ok('a mouse makes the button under it grey',q.evaluate("getComputedStyle(document.getElementById('do-view')).backgroundColor")!='rgba(0, 0, 0, 0)')
     left=[]
     for button in ('do-new','do-game','do-view'):
         q.evaluate("i=>document.getElementById(i).click()",button); q.wait_for_timeout(400); left+=q.evaluate("[...document.querySelectorAll('body, body *')].filter(e=>e.tagName!=='INPUT'&&getComputedStyle(e).userSelect!=='none').map(e=>e.id||e.tagName)")
@@ -57,12 +58,16 @@ with sync_playwright() as p:
     ok('the app handles the touch: board, beside the board, both clocks',[own(*p) for p in (sq('d5'),(195,112),mid('#player-w .time'),mid('#player-b .time'))]==['true']*4)
     n=lambda:q.evaluate("chessboard.chess.history().join(' ')"); tap(*sq('e2')); tap(*sq('e4',0)); W(400); ok('a move by two taps',n()=='e4',n()); drag(*sq('e7'),*sq('e5',0)); ok('a move by a drag',n()=='e4 e5',n())
     ok('a button gets the tap of the browser',own(*mid('#do-undo'))=='false' and n()=='e4',n()); ok('the name opens the menu',own(*mid('#player-w .who'))=='false' and q.evaluate("document.getElementById('dlg-new').open")); q.evaluate("document.getElementById('dlg-new').close()"); W(300)
-    k=len(loads); x,y=mid('#player-b .time'); drag(x,y,x,y+60); ok('a short pull does nothing',len(loads)==k); lost=0
-    while lost<8:      # Chrome sometimes loses the end of an artificial touch (also with version 25). Then the app cannot know of it: pull again
-        q.evaluate("()=>{window.old=1;window.ended=0;addEventListener('touchend',()=>{ended=1},{capture:true,passive:true})}"); drag(x,y,x,y+190)
-        if q.evaluate('!window.old||window.ended'): break
-        lost+=1
+    grey=lambda:q.evaluate("[...document.querySelectorAll('nav:not(#replay) button')].filter(b=>getComputedStyle(b).backgroundColor!=='rgba(0, 0, 0, 0)').map(b=>b.id).join()")
+    # A mouse for this line: with an artificial touch, Chrome sets "pressed" only after the end of the touch.
+    q.mouse.move(*mid('#do-pause')); W(80); h=grey(); q.mouse.down(); W(80); g=h+'>'+grey(); q.mouse.up(); W(250); ok('on a touch screen, Pause is grey only while it is pressed, then it is the lit Continue',g=='>do-pause' and grey()=='do-pause' and q.evaluate('chessboard.store.game.paused'),g)
+    tap(*mid('#do-pause')); g=[grey()]; finger('touchStart',*mid('#player-w .time')); W(1200); g+=[grey()]; finger('touchEnd'); W(250); g+=[grey()]; ok('no button stays grey: after Continue, in and after a long press on the clock',g==['']*3 and q.evaluate("chessboard.clock.side")=='b',g)
+    k=len(loads); x,y=mid('#player-b .time'); drag(x,y,x,y+60); ok('a short pull does nothing',len(loads)==k); 
+    # Slowly, and from a digit: the clock of the upper player runs, so the digit is replaced under the finger.
+    ok('the upper clock runs',q.evaluate('chessboard.clock.side')=='b'); q.evaluate('window.old=1'); x,y=mid('#player-b .time i'); finger('touchStart',x,y)
+    for i in range(1,11): finger('touchMove',x,y+19*i); W(130)
+    finger('touchEnd')
     try: q.wait_for_function('!window.old',timeout=30000)
     except Exception: pass
-    ready(); ok('a long pull loads the app again, the game is still there',len(loads)==k+1 and n()=='e4',f'{n()}, {lost} touches lost')
+    ready(); ok('a long pull loads the app again, the game is still there',len(loads)==k+1 and n()=='e4',n())
     print('BAD:',bad); b.close()

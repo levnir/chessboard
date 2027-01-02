@@ -359,6 +359,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Now a touch goes to the clock and not to a digit** (`pointer-events: none` on `.time *` and `.taken *`): 4 of 4 pulls work.
 - **A lesson:** the unstable check of version 26 was explained as a limit of the test, and that was wrong. The separate tests had passed 104 times, because there the clock of the upper player stood still.
 - **Check:** all 15 checks passed. `check-drag.py` now pulls slowly from a digit of the running clock, and tests the grey. Version 26 fails both. Chrome cannot imitate the grey under a pressing finger, so a mouse press stands in for it.
+- **Check on the user's device, passed:** "It seems to work well".
 
 ## Ideas for later
 

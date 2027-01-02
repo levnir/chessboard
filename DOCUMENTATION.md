@@ -348,6 +348,7 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Not on buttons, names and menus:** there it would stop presses and scrolling. So a held double tap on a text in a menu can still show the glass.
 - **Check:** all 15 checks passed. `check-drag.py` now also tests by touch: which touches the app handles, a move by taps and by a drag, a button, the name, and the pull on the upper card. Chrome has no such glass, so only a real device can show that it is gone.
 - **Two traps of the check, not faults of the app:** Chrome sometimes loses the end of an artificial touch (also with version 25: 8 of 24 pulls), so the check then pulls again. And one pixel on the edge of a square flickers between two colours, also between two complete pictures.
+- **Check on the user's device, passed:** "So far it looks good". Still open, because nobody has the old iPad at hand: its colours and the speed of dragging there.
 
 ## Ideas for later
 

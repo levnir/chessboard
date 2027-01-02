@@ -24,6 +24,12 @@ PRESS = """<script>setInterval(()=>{const a=document.getElementById('ask'),g=doc
 if(window.chessboard&&a&&!a.hidden&&g.textContent==='Start'&&!document.querySelector('dialog[open]'))g.click()},30)</script></body>"""
 
 
+# Compares the picture on the screen with a complete one, without the lower left corner (check-drag.py paints it). A few values may differ: one pixel on the edge of
+# a square flickers between two colours, also between two complete pictures. Returns how many colour values differ, and the largest difference.
+SAME="""async()=>{const c=document.getElementById('board'),n=document.createElement('canvas');n.width=c.width;n.height=c.height;const g=n.getContext('2d',{willReadFrequently:true}),f=()=>{g.clearRect(0,0,n.width,n.height);g.drawImage(c,0,0);return g.getImageData(0,0,n.width,n.height).data};
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const a=f();chessboard.view.renderNow();const b=f();let d=0,m=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i]&&!(i/4%n.width<10&&i/4/n.width>=n.height-10)){d++;m=Math.max(m,Math.abs(a[i]-b[i]))}return [d,m]}"""
+
+
 class Checked(Files):
     def do_GET(self):
         if os.environ.get("AUTO") and self.path.split("?")[0] in ("/", "/index.html"):

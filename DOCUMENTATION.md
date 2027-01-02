@@ -361,6 +361,12 @@ A chessboard for two people who play on one device. The entries are in time orde
 - **Check:** all 15 checks passed. `check-drag.py` now pulls slowly from a digit of the running clock, and tests the grey. Version 26 fails both. Chrome cannot imitate the grey under a pressing finger, so a mouse press stands in for it.
 - **Check on the user's device, passed:** "It seems to work well".
 
+## 2027-01-02: what was missing in the files
+
+- **Why:** the user asked whether everything is recorded. Four things were only in the conversation or in a temporary folder.
+- **Added:** the steps to publish a version and the open check on the old iPad (`CLAUDE.md`), the fast order of the checks (`tests/README.md`), and `check-picture.py`, which was a separate script before. It compares the picture with a complete one after everything that is not a drag.
+- **No change of the app,** so no new version.
+
 ## Ideas for later
 
 - A message if the start stops, for example because a file did not arrive or the 3D view failed. Now the loading text stays for ever in that case.

@@ -5,10 +5,6 @@ from common import *
 port=serve(); bad=0
 def ok(t,c,x=''):
     global bad; bad+=not c; print('ok  ' if c else 'BAD ',t,x)
-# Compares the picture on the screen with a complete one, without the corner of SPOT. A few values may differ: one pixel on the edge of
-# a square flickers between two colours, also between two complete pictures. Returns how many colour values differ, and the largest difference.
-SAME="""async()=>{const c=document.getElementById('board'),n=document.createElement('canvas');n.width=c.width;n.height=c.height;const g=n.getContext('2d',{willReadFrequently:true}),f=()=>{g.clearRect(0,0,n.width,n.height);g.drawImage(c,0,0);return g.getImageData(0,0,n.width,n.height).data};
-  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const a=f();chessboard.view.renderNow();const b=f();let d=0,m=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i]&&!(i/4%n.width<10&&i/4/n.width>=n.height-10)){d++;m=Math.max(m,Math.abs(a[i]-b[i]))}return [d,m]}"""
 # The press marks the piece and draws everything once. Wait until this picture is done, on a slow machine too.
 DRAWN="()=>new Promise(r=>{let n=3;const f=()=>n--?requestAnimationFrame(f):r();f()})"
 # Paints the lower left corner. The spot stays there only if the next pictures do not draw the whole screen.
